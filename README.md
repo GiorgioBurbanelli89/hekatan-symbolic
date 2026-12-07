@@ -1,5 +1,12 @@
 # Calcpad-Symbolic
 
+> [!WARNING]
+> **Este proyecto ya no se mantiene.** La última versión publicada es la v1.9.3 (27-jun-2026). Sus ideas siguen en:
+> - **[Hekatan LISP](https://github.com/GiorgioBurbanelli89/hekatan-lisp)** — hojas de cálculo simbólicas (derivar, integrar, matrices, gráficas, AutoLISP) · [▶ abrir en el navegador](https://giorgioburbanelli89.github.io/hekatan-lisp/)
+> - **[Hekatan Lab](https://github.com/GiorgioBurbanelli89/hekatan-lab)** — MATLAB `.m` con simbólico exacto y reporte tipo libro · [▶ abrir en el navegador](https://giorgioburbanelli89.github.io/hekatan-lab/) · [instalador Windows](https://github.com/GiorgioBurbanelli89/hekatan-lab/releases/latest)
+>
+> **This project is no longer maintained.** Last release: v1.9.3 (Jun 27, 2026). Its ideas live on in **[Hekatan LISP](https://github.com/GiorgioBurbanelli89/hekatan-lisp)** (symbolic worksheets, [try it](https://giorgioburbanelli89.github.io/hekatan-lisp/?lang=en)) and **[Hekatan Lab](https://github.com/GiorgioBurbanelli89/hekatan-lab)** (MATLAB `.m` → book-style report, [try it](https://giorgioburbanelli89.github.io/hekatan-lab/)).
+
 **Calcpad with Symbolic Math, Python, Maxima, FEM Visualization** — A fork of [CalcpadCE](https://github.com/imartincei/CalcpadCE) v7.6.2.
 
 Calcpad-Symbolic extends CalcpadCE with three CAS engines, interactive FEM visualization, enhanced unit operators, user-defined functions, and Python/OpenSeesPy integration. All output rendered with the native CalcpadCE template.
