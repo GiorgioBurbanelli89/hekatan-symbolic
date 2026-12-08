@@ -37,7 +37,7 @@ window._c=window._c||function(l,d){return window.HK_DARK?d:l};
     _reset: function (s) {                     // estado que se reconstruye en cada repeticion (animacion)
       s.dpts = []; s.hpts = []; s.dpts3 = []; s.quads = []; s.gr = null; s.vr = null; s.ftip = null;
       s.buf = []; s.nodes = []; s.bodies = []; s.cps = []; s.spts = []; s.cmap = "jet_r"; s.clim = null;
-      s.ops = s.ops || []; s.ttl = "";
+      s.ops = s.ops || []; s.ttl = ""; s.shade = "interp"; s.nsub = 6; s.sitems = null;
     },
     S: function () { return this.figs[this.cur]; },
     hold: function () { },
@@ -203,7 +203,9 @@ window._c=window._c||function(l,d){return window.HK_DARK?d:l};
       ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(s, this.X(x), this.Y(y));
     },
     title: function (s) {                        // en 3D se guarda y se redibuja al orbitar
-      var st = this.S(), ctx = st.ctx; st.ttl = s; ctx.fillStyle = _c("#222","#f3eddd"); ctx.font = "bold 14px Segoe UI";
+      var st = this.S(), ctx = st.ctx; st.ttl = s;
+      if (st.mode === "3d" && st.prims && st.prims.length) { this._draw3(st); return; }   // 3D: reserva el margen superior y redibuja (el titulo no pisa los rotulos de eje)
+      ctx.fillStyle = _c("#222","#f3eddd"); ctx.font = "bold 14px Segoe UI";
       ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText(s, st.w / 2, 4); ctx.textAlign = "left";
     },
     xlabel: function (s) {
@@ -220,7 +222,7 @@ window._c=window._c||function(l,d){return window.HK_DARK?d:l};
       this._cbar(s, vmin, vmax, rev);
     },
     _cbar: function (s, vmin, vmax, rev, cmap, ya0, ya1, label) {   // ya0/ya1: tramo vertical opcional (varias barras, una por cuerpo)
-      var ctx = s.ctx, n = 32, x0 = s.w - 76, y1 = ya0 !== undefined ? ya0 : (s.mT || 14), y0 = ya1 !== undefined ? ya1 : s.h - (s.mB || 26), w = 18, i, k;
+      var ctx = s.ctx, n = 160, x0 = s.w - 76, y1 = ya0 !== undefined ? ya0 : (s.mT || 14), y0 = ya1 !== undefined ? ya1 : s.h - (s.mB || 26), w = 18, i, k;
       cmap = cmap || s.cmap;
       for (i = 0; i < n; i++) {
         var t = (i + 0.5) / n, ya = y0 - i / n * (y0 - y1), yb = y0 - (i + 1) / n * (y0 - y1);
@@ -328,7 +330,7 @@ window._c=window._c||function(l,d){return window.HK_DARK?d:l};
         p.push(this._pr(s, i ? b[1] : b[0], j ? b[3] : b[2], k ? b[5] : b[4]));
       var mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9;
       for (i = 0; i < p.length; i++) { mnx = Math.min(mnx, p[i][0]); mxx = Math.max(mxx, p[i][0]); mny = Math.min(mny, p[i][1]); mxy = Math.max(mxy, p[i][1]); }
-      var aW = s.w - 2 * s.padx - 80, aH = s.h - 2 * s.pady;
+      var tp = s.ttl ? 26 : 0, aW = s.w - 2 * s.padx - 80, aH = s.h - 2 * s.pady - tp;
       s.sc3 = Math.min(aW / (mxx - mnx), aH / (mxy - mny));
       s.ox3 = s.padx + (aW - (mxx - mnx) * s.sc3) / 2 - mnx * s.sc3;
       s.oy3 = s.h - s.pady - (aH - (mxy - mny) * s.sc3) / 2 + mny * s.sc3;
@@ -371,6 +373,8 @@ window._c=window._c||function(l,d){return window.HK_DARK?d:l};
           var poly = [], d = 0, n = o.p.length / 3;
           for (k = 0; k < n; k++) { q = ML._P(s, o.p[3 * k], o.p[3 * k + 1], o.p[3 * k + 2]); poly.push(q[0], q[1]); d += q[2]; }
           items.push({ k: "face", poly: poly, depth: d / n, c: o.c });
+        } else if (o.k === "surf") {
+          ML._surfItems(s, o, items);
         } else if (o.k === "line3") {
           var a = ML._P(s, o.p[0], o.p[1], o.p[2]), b = ML._P(s, o.p[3], o.p[4], o.p[5]);
           items.push({ k: "line", a: a, b: b, depth: (a[2] + b[2]) / 2, c: o.c });
@@ -379,9 +383,16 @@ window._c=window._c||function(l,d){return window.HK_DARK?d:l};
         }
       }
       items.sort(function (a, b) { return a.depth - b.depth; });
+      s.sitems = items;                                // para el hover (valor interpolado bajo el cursor)
       for (i = 0; i < items.length; i++) {
         var t = items[i];
-        if (t.k === "face") {
+        if (t.k === "sub") {
+          ctx.beginPath(); ctx.moveTo(t.poly[0], t.poly[1]); ctx.lineTo(t.poly[2], t.poly[3]); ctx.lineTo(t.poly[4], t.poly[5]); ctx.lineTo(t.poly[6], t.poly[7]); ctx.closePath();
+          ctx.fillStyle = t.col; ctx.fill();
+          if (t.ec) { ctx.strokeStyle = t.ec; ctx.lineWidth = t.ew; ctx.stroke(); }
+          else if (!t.noseam) { ctx.strokeStyle = t.col; ctx.lineWidth = 0.7; ctx.stroke(); }     // borde del mismo color: sin costuras entre subceldas
+          if (t.ed) { ctx.strokeStyle = "rgba(0,0,0,0.30)"; ctx.lineWidth = 0.5; ctx.beginPath(); for (k = 0; k < t.ed.length; k++) { ctx.moveTo(t.ed[k][0], t.ed[k][1]); ctx.lineTo(t.ed[k][2], t.ed[k][3]); } ctx.stroke(); }   // solo la malla ORIGINAL, fina
+        } else if (t.k === "face") {
           ctx.beginPath(); ctx.moveTo(t.poly[0], t.poly[1]);
           for (k = 2; k < t.poly.length; k += 2) ctx.lineTo(t.poly[k], t.poly[k + 1]);
           ctx.closePath(); ctx.fillStyle = t.c; ctx.fill();
@@ -394,6 +405,36 @@ window._c=window._c||function(l,d){return window.HK_DARK?d:l};
       if (s.ttl) { ctx.fillStyle = _c("#222","#f3eddd"); ctx.font = "bold 14px Segoe UI"; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText(s.ttl, s.w / 2, 4); }
       ctx.fillStyle = "#999"; ctx.font = "10px Segoe UI"; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
       ctx.fillText("(arrastra para girar)", 6, s.h - 4);
+    },
+    _surfItems: function (s, o, items) {               // superficie con shading interp/flat/faceted: subdivide cada celda n x n (bilineal en x,y,z y color)
+      var ML = this, mode = s.shade || "interp", n = (mode === "interp" && !s.drag) ? Math.max(1, Math.min(16, Math.round(s.nsub || 6))) : 1;
+      var nx = o.nx, ny = o.ny, P = o.P, NX = (nx - 1) * n + 1, NY = (ny - 1) * n + 1, G = new Array(NX * NY), I, J, zr = (o.z1 - o.z0) || 1;
+      var lut = o.lut || (o.lut = (function () { var L = [], q; for (q = 0; q <= 255; q++) L.push(ML.cm(q / 255, o.cmap)); return L; })());
+      for (J = 0; J < NY; J++) {
+        var cj = Math.min(Math.floor(J / n), ny - 2), v = J / n - cj;
+        for (I = 0; I < NX; I++) {
+          var ci = Math.min(Math.floor(I / n), nx - 2), u = I / n - ci;
+          var a = P[cj * nx + ci], b = P[cj * nx + ci + 1], c = P[(cj + 1) * nx + ci + 1], d = P[(cj + 1) * nx + ci];
+          var w0 = (1 - u) * (1 - v), w1 = u * (1 - v), w2 = u * v, w3 = (1 - u) * v;
+          var x = w0 * a[0] + w1 * b[0] + w2 * c[0] + w3 * d[0], y = w0 * a[1] + w1 * b[1] + w2 * c[1] + w3 * d[1], z = w0 * a[2] + w1 * b[2] + w2 * c[2] + w3 * d[2];
+          var q = ML._P(s, x, y, z); G[J * NX + I] = [q[0], q[1], q[2], z, x, y];
+        }
+      }
+      for (J = 0; J < NY - 1; J++) for (I = 0; I < NX - 1; I++) {
+        var g0 = G[J * NX + I], g1 = G[J * NX + I + 1], g2 = G[(J + 1) * NX + I + 1], g3 = G[(J + 1) * NX + I];
+        var zc = (g0[3] + g1[3] + g2[3] + g3[3]) / 4, ti = Math.max(0, Math.min(255, Math.round((zc - o.z0) / zr * 255)));
+        var it = { k: "sub", poly: [g0[0], g0[1], g1[0], g1[1], g2[0], g2[1], g3[0], g3[1]], depth: (g0[2] + g1[2] + g2[2] + g3[2]) / 4, col: lut[ti], g: [g0, g1, g2, g3] };
+        if (mode === "faceted") { it.ec = "rgba(0,0,0,0.45)"; it.ew = 0.6; }
+        else if (mode === "interp") {
+          var ed = [];
+          if (I % n === 0) ed.push([g0[0], g0[1], g3[0], g3[1]]);
+          if (J % n === 0) ed.push([g0[0], g0[1], g1[0], g1[1]]);
+          if (I === NX - 2) ed.push([g1[0], g1[1], g2[0], g2[1]]);
+          if (J === NY - 2) ed.push([g3[0], g3[1], g2[0], g2[1]]);
+          if (ed.length) it.ed = ed;
+        }
+        items.push(it);
+      }
     },
     render3: function () {                             // primer dibujo + handlers de rotacion (el hover 3D lo hace _hoverInit)
       var ML = this, s = this.S(), cv = s.cv;
@@ -408,7 +449,7 @@ window._c=window._c||function(l,d){return window.HK_DARK?d:l};
         if (s.el > 1.5) s.el = 1.5; if (s.el < -1.5) s.el = -1.5;
         ML._draw3(s);
       };
-      var up = function () { s.drag = false; cv.style.cursor = "grab"; };
+      var up = function () { var was = s.drag; s.drag = false; cv.style.cursor = "grab"; if (was && s.sitems && s.shade === "interp") ML._draw3(s); };   // plano al arrastrar, interpolado al soltar
       cv.onmouseup = up; window.addEventListener("mouseup", up);
     },
 
@@ -580,6 +621,18 @@ window._c=window._c||function(l,d){return window.HK_DARK?d:l};
   ML._hoverHtml = function (s, mx, my) {
     var nf = this._nf, i, best = -1, bd, dx, dy, q, d;
     if (s.mode === "3d") {
+      if (s.sitems) {                                  // superficie: valor INTERPOLADO bajo el cursor (subcelda mas cercana al frente)
+        var it, k, p, xs, ys;
+        for (i = s.sitems.length - 1; i >= 0; i--) {
+          it = s.sitems[i]; if (it.k !== "sub") continue; p = it.poly;
+          if (mx < Math.min(p[0], p[2], p[4], p[6]) || mx > Math.max(p[0], p[2], p[4], p[6]) || my < Math.min(p[1], p[3], p[5], p[7]) || my > Math.max(p[1], p[3], p[5], p[7])) continue;
+          var uv = this._invbil(p, mx, my); if (!uv) continue;
+          var u = uv[0], v = uv[1], N = [(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v], vx = 0, vy = 0, vz = 0;
+          for (k = 0; k < 4; k++) { vx += N[k] * it.g[k][4]; vy += N[k] * it.g[k][5]; vz += N[k] * it.g[k][3]; }
+          return "<b>" + (s.surfLabel || "z") + "</b><br>x = " + nf(vx) + " &nbsp; y = " + nf(vy) + "<br>z = " + nf(vz);
+        }
+        return null;
+      }
       if (!s.dpts3.length || !s.sc3) return null;
       bd = 484;
       for (i = 0; i < s.dpts3.length; i++) { d = s.dpts3[i]; q = this._P(s, d.x, d.y, d.z); dx = q[0] - mx; dy = q[1] - my; if (dx * dx + dy * dy < bd) { bd = dx * dx + dy * dy; best = i; } }
@@ -672,7 +725,15 @@ window._c=window._c||function(l,d){return window.HK_DARK?d:l};
       for (k = 0; k < B[ib].els.length; k++) { var q = B[ib].els[k].p; ctx.beginPath(); ctx.moveTo(this.X(q[0]), this.Y(q[1])); for (i = 2; i < 8; i += 2) ctx.lineTo(this.X(q[i]), this.Y(q[i + 1])); ctx.closePath(); ctx.stroke(); }
     }
     var top = (s.mT || 14) + 14, bot = s.h - (s.mB || 26), nb = B.length, gap = 30, hh = (bot - top - gap * (nb - 1)) / Math.max(1, nb);
-    for (ib = 0; ib < nb; ib++) { var y1 = top + ib * (hh + gap); this._cbar(s, B[ib].lo, B[ib].hi, 0, B[ib].cmap, y1, y1 + hh, B[ib].label); }
+    var ord = [];                                      // la barra del cuerpo que esta ARRIBA va arriba (orden por posicion vertical, no por orden de definicion)
+    for (ib = 0; ib < nb; ib++) { var ys = 0, nn = 0; for (k = 0; k < B[ib].els.length; k++) for (i = 0; i < 8; i += 2) { ys += B[ib].els[k].p[i + 1]; nn++; } ord.push({ ib: ib, y: nn ? ys / nn : 0 }); }
+    ord.sort(function (p1, p2) { return p2.y - p1.y; });
+    for (ib = 0; ib < nb; ib++) { var y1 = top + ib * (hh + gap), bb = B[ord[ib].ib]; this._cbar(s, bb.lo, bb.hi, 0, bb.cmap, y1, y1 + hh, bb.label); }
+    for (ib = 0; ib < B.length; ib++) {                // nombre del cuerpo escrito DENTRO de el (esquina superior izquierda), para no confundir A/B
+      var bx = Infinity, by = -Infinity;
+      for (k = 0; k < B[ib].els.length; k++) for (i = 0; i < 8; i += 2) { bx = Math.min(bx, B[ib].els[k].p[i]); by = Math.max(by, B[ib].els[k].p[i + 1]); }
+      if (B[ib].label && isFinite(bx)) { ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.strokeText(B[ib].label, this.X(bx) + 5, this.Y(by) + 4); ctx.fillStyle = "#222"; ctx.fillText(B[ib].label, this.X(bx) + 5, this.Y(by) + 4); }
+    }
   };
 
   // ===================== NUEVO v3: flechas de presion de contacto =====================
@@ -680,6 +741,8 @@ window._c=window._c||function(l,d){return window.HK_DARK?d:l};
   ML.cp = function (x, y, nx, ny, p) { this.S().cps.push([x, y, nx, ny, p]); };
   ML._arrowPx = function (ctx, x1, y1, x2, y2, col, lw) {
     var a = Math.atan2(y2 - y1, x2 - x1), h = 7;
+    ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = (lw || 1.6) + 2.2;     // halo blanco: la flecha se lee sobre el campo de color
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
     ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw || 1.6;
     ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - h * Math.cos(a - 0.42), y2 - h * Math.sin(a - 0.42)); ctx.lineTo(x2 - h * Math.cos(a + 0.42), y2 - h * Math.sin(a + 0.42)); ctx.closePath(); ctx.fill();
@@ -704,6 +767,11 @@ window._c=window._c||function(l,d){return window.HK_DARK?d:l};
   // spt$(x;y;z) x (nx*ny) fila a fila (x rapido)  ->  surf$(nx;ny;nombre;cmap)   (view$(az;el) antes, opcional)
   ML.view = function (azd, eld) { this.view3(azd, eld); };
   ML.spt = function (x, y, z) { this.S().spts.push([x, y, z]); };
+  ML.shading = function (mode, n) {              // shading$(interp|flat|faceted [; n]) : interp = suave (MATLAB shading interp), flat = color plano sin bordes, faceted = plano con bordes
+    var s = this.S(); mode = ("" + mode).toLowerCase(); if (mode) s.shade = (mode === "flat" || mode === "faceted") ? mode : "interp";
+    if (n !== undefined && isFinite(+n) && +n >= 1) s.nsub = +n;
+  };
+  ML.subdiv = function (n) { if (isFinite(+n) && +n >= 1) this.S().nsub = +n; };   // subdiv$(n): subceldas n x n por celda en shading interp
   ML.surf = function (nx, ny, label, cmap) {
     var s = this.S(), P = s.spts, i, j, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity; s.spts = [];
     for (i = 0; i < P.length; i++) { x0 = Math.min(x0, P[i][0]); x1 = Math.max(x1, P[i][0]); y0 = Math.min(y0, P[i][1]); y1 = Math.max(y1, P[i][1]); z0 = Math.min(z0, P[i][2]); z1 = Math.max(z1, P[i][2]); }
@@ -711,11 +779,7 @@ window._c=window._c||function(l,d){return window.HK_DARK?d:l};
     cmap = cmap ? "" + cmap : "jet"; label = label ? "" + label : "z";
     s.mode = "3d"; s.prims = []; s.dpts3 = []; s.bb = [x0, x1, y0, y1, z0, z1];
     var Lxy = Math.max(x1 - x0, y1 - y0) || 1; s.k3 = [1 / Lxy, 1 / Lxy, 0.6 / (z1 - z0)];   // caja tipo MATLAB: z escalado a 0.6 del lado en planta
-    for (j = 0; j < ny - 1; j++) for (i = 0; i < nx - 1; i++) {
-      var a = P[j * nx + i], b = P[j * nx + i + 1], c = P[(j + 1) * nx + i + 1], d = P[(j + 1) * nx + i];
-      var t = ((a[2] + b[2] + c[2] + d[2]) / 4 - z0) / (z1 - z0);
-      s.prims.push({ k: "face", p: [a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]], c: this.cm(t, cmap) });
-    }
+    s.prims.push({ k: "surf", nx: nx, ny: ny, P: P, z0: z0, z1: z1, cmap: cmap }); s.surfLabel = label;   // shading$(interp|flat|faceted; n): subdivision n x n por celda, color bilineal
     for (i = 0; i < P.length; i++) s.dpts3.push({ x: P[i][0], y: P[i][1], z: P[i][2], lab: label });
     s.prims.push({ k: "cbar", a: z0, b: z1, cmap: cmap, label: label });
     this.render3();
@@ -761,7 +825,7 @@ window._c=window._c||function(l,d){return window.HK_DARK?d:l};
   var REC = ["axis", "axischart", "axislog", "axes", "grid", "datatip", "datapoint", "patch", "patchi", "fill", "line", "plot", "scatter",
     "rectangle", "fixed", "pinned", "quiver", "moment", "text", "title", "xlabel", "ylabel", "colorbar", "colormap", "caxis", "bar", "stem",
     "area", "stairs", "errorbar", "marker", "imagesc", "contourCell", "polar", "legend", "pie", "compass", "smooth", "isolines", "fieldtip",
-    "bands", "safebar", "pt", "plotv", "scatterv", "node", "body", "quad", "meshplot", "cp", "cpress", "spt", "surf", "view", "view3"];
+    "bands", "safebar", "pt", "plotv", "scatterv", "node", "body", "quad", "meshplot", "cp", "cpress", "spt", "surf", "shading", "subdiv", "view", "view3"];
   REC.forEach(function (n) {
     var f = ML[n]; if (!f) return;
     ML[n] = function () {
