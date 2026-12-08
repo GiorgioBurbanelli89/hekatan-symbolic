@@ -405,7 +405,7 @@
     cpress: function (L, col, label) {                     // flechas de presion: compresion EMPUJA la cara (punta en la cara, desde afuera segun n)
       var s = this.S(), c = s.cps, pm = 0, i; L = N(L) || 0.1;
       for (i = 0; i < c.length; i++) pm = Math.max(pm, Math.abs(c[i].v));
-      var prev = null, cc = rgb(col || "#d62728"), lab = "" + (label || "p");
+      var prev = null, cc = rgb(col || "#d62728"), lab = "" + (label || "p"), pq = null, pv = 0, prt = { label: "diagrama de " + lab, cmap: "jet", field: lab, items: [], n: 0, diag: 1 };
       for (i = 0; i < c.length; i++) {
         var q = c[i], l = pm > 0 ? L * Math.abs(q.v) / pm : 0, tail;
         if (l > 1e-9 * L) {
@@ -413,9 +413,10 @@
           else { tail = q.p; s.arrows.push({ tip: add(q.p, scl(q.n, l)), d: scl(q.n, l), F: q.v, c: cc, lab: lab, cp: 1 }); }
         } else { tail = q.p; s.dots.push({ p: q.p, c: cc, lab: lab + " = 0", small: 1 }); }
         var e = q.v > 0 ? tail : add(q.p, scl(q.n, l));
-        if (prev) s.wires.push({ a: prev, b: e, c: cc });
-        prev = e;
+        if (prev) { s.wires.push({ a: prev, b: e, c: cc }); prt.items.push({ k: "face", P: [pq, q.p, e, prev], V: [pv, q.v, q.v, pv] }); }   // diagrama RELLENO coloreado por p (solo en la franja de la cara)
+        prev = e; pq = q.p; pv = q.v;
       }
+      if (prt.items.length) s.parts.unshift(prt);       // al inicio: la parte "actual" (la ultima) no cambia
       s.cps = [];
     },
     // ---------------- geometria ----------------
@@ -468,6 +469,8 @@
               F.push({ X: [bot[a], bot[b], top[b], top[a]], V: Vs ? [Vs[a], Vs[b], Vs[b], Vs[a]] : null, col: col, pi: pi, el: el, typ: typ,
                 nid: id2 ? [id2[a], id2[b], id2[b], id2[a]] : null, dd: 1 });
             }
+          } else if (it.k === "face") {
+            F.push({ X: it.P, V: it.V, col: null, pi: pi, el: el, typ: "diagrama", nid: null, ne: 1 });
           } else if (it.k === "bar") {
             var A = it.A || nd(it.n[0]), B = it.B || nd(it.n[1]);
             ML._barFaces(F, A, B, it.v, it.sec, it.ori, col, pi, el, it.n || null);
@@ -747,6 +750,7 @@
           for (k = 0; k < Qs.length; k++) { var dd = (Qs[k][0] - mx) * (Qs[k][0] - mx) + (Qs[k][1] - my) * (Qs[k][1] - my); if (dd < nd) { nd = dd; nb = k; } }
           var pc = [0, 0, 0], vc = 0; for (k = 0; k < 3; k++) { pc = add(pc, scl(fc2.X[best.i[k]], best.l[k])); if (fc2.V) vc += best.l[k] * fc2.V[best.i[k]]; }
           var fld = P.field || "valor", np = fc2.ends ? fc2.ends[nb] : fc2.X[nb];
+          if (!isMap(P.cmap)) fc2 = { X: fc2.X, V: null, nid: fc2.nid, typ: fc2.typ, el: fc2.el, pi: fc2.pi, ends: fc2.ends };   // parte de color solido: sin campo
           html = "<b>" + (P.label || "parte " + (fc2.pi + 1)) + "</b> · " + fc2.typ + " " + fc2.el
             + "<br>" + (fc2.nid ? "nudo " + fc2.nid[nb] : "vértice") + " (" + nf(np[0]) + ", " + nf(np[1]) + ", " + nf(np[2]) + ")" + (fc2.V ? ": " + fld + " = <b>" + nf(fc2.V[nb]) + "</b>" : "")
             + (fc2.V ? "<br>en el cursor: " + fld + " = " + nf(vc) : "")
