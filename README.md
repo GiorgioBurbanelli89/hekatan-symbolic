@@ -1381,6 +1381,14 @@ Render with `Cli.exe TEST_inline.cpd test_inline.html -s` and inspect the HTML.
 
 ---
 
+## OpenSees
+
+**ES.** Este repositorio no incluye OpenSees. Los resultados de OpenSees se usan solo para comparar/verificar. Para correr los scripts, consigue OpenSees de la fuente oficial: [github.com/OpenSees/OpenSees](https://github.com/OpenSees/OpenSees) o [opensees.berkeley.edu](https://opensees.berkeley.edu), o `pip install openseespy`. OpenSees © The Regents of the University of California. Archivos: `Examples/Python Blocks/Python and OpenSeesPy.cpd`, `Examples/Symbolic/09_Python_OpenSeesPy.cpd`, `OpenSeesPyAsymBiotBilin.py`.
+
+**EN.** This repository does not include OpenSees. OpenSees results are used only for comparison/verification. To run the scripts, get OpenSees from the official source: [github.com/OpenSees/OpenSees](https://github.com/OpenSees/OpenSees) or [opensees.berkeley.edu](https://opensees.berkeley.edu), or `pip install openseespy`. OpenSees © The Regents of the University of California. Files: `Examples/Python Blocks/Python and OpenSeesPy.cpd`, `Examples/Symbolic/09_Python_OpenSeesPy.cpd`, `OpenSeesPyAsymBiotBilin.py`.
+
+Abaqus®, SAP2000®, ETABS®, GEO5® son marcas de sus dueños; se nombran solo para comparar resultados, sin afiliación. · Abaqus®, SAP2000®, ETABS®, GEO5® are trademarks of their owners; named only to compare results, no affiliation.
+
 ## Licensing
 
 MIT License.
