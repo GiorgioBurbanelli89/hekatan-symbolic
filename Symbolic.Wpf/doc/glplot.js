@@ -30,7 +30,7 @@
       var octx = ov.getContext("2d"); octx.scale(dpr, dpr);
       var opt = { preserveDrawingBuffer: true, antialias: true };
       var gl = cv.getContext("webgl", opt) || cv.getContext("experimental-webgl", opt);
-      this.st = { gl: gl, cv: cv, octx: octx, w: w, h: h, row: row, verts: [], lverts: [], ticks: [], dpts: [], tip: tip, tipOn: false, tipLabel: "", az: 0.8, el: 0.5, bb: [0, 1, 0, 1, 0, 1], dist: 3 };
+      this.st = { gl: gl, cv: cv, octx: octx, w: w, h: h, row: row, verts: [], lverts: [], cverts: [], tverts: [], ticks: [], dpts: [], tip: tip, tipOn: false, tipLabel: "", az: 0.8, el: 0.5, bb: [0, 1, 0, 1, 0, 1], dist: 3 };
       gl.viewport(0, 0, cv.width, cv.height); gl.enable(gl.DEPTH_TEST); gl.clearColor(1, 1, 1, 1);
     },
     tick3: function (x, y, z, t) { this.st.ticks.push({ x: x, y: y, z: z, t: "" + t }); },   // texto 3D (numero/etiqueta) que sigue la rotacion
@@ -80,10 +80,10 @@
         + '<div style="display:flex;flex-direction:column;justify-content:space-between;height:' + h + 'px;margin-left:5px">' + lab + '</div>';
       if (this.st && this.st.row) this.st.row.appendChild(d); else this._ins(d);   // misma fila que el canvas
     },
-    view3: function (azd, eld) { this.st.az = azd * 0.0174533; this.st.el = eld * 0.0174533; },
+    view3: function (azd, eld) { var a = azd * 0.0174533, e = eld * 0.0174533; this.st.az = a; this.st.el = e; this.st.rot = this._mul(this._rotX(e - 1.5707963), this._rotZ(-a)); },   // azimut (rotZ) PRIMERO, luego elevacion (rotX): columna vertical sin ladeo, estilo MATLAB view(az,el)
     axis3: function (x0, x1, y0, y1, z0, z1) {
-      this.st.bb = [x0, x1, y0, y1, z0, z1]; this.st.verts = []; this.st.lverts = []; this.st.ticks = []; this.st.dpts = []; this.st.tipOn = false;
-      var dx = x1 - x0, dy = y1 - y0, dz = z1 - z0; this.st.dist = 2.1 * Math.sqrt(dx * dx + dy * dy + dz * dz);
+      this.st.bb = [x0, x1, y0, y1, z0, z1]; this.st.verts = []; this.st.lverts = []; this.st.cverts = []; this.st.tverts = []; this.st.ticks = []; this.st.dpts = []; this.st.tipOn = false;
+      var dx = x1 - x0, dy = y1 - y0, dz = z1 - z0; this.st.dist = 1.7 * Math.sqrt(dx * dx + dy * dy + dz * dz);
     },
     jet: function (t) {
       t = Math.max(0, Math.min(1, t)); var u = 1 - t;
@@ -99,6 +99,32 @@
       if (t2 === undefined) { t2 = t1; t3 = t1; t4 = t1; }
       var tt = [t1, t2, t3, t4], idx = [0, 1, 2, 0, 2, 3], i, k, t, V = this.st.verts;
       for (i = 0; i < 6; i++) { k = idx[i]; t = tt[k]; V.push(p[3 * k], p[3 * k + 1], p[3 * k + 2], t, t, t); }
+    },
+    fill3c: function (p, col) {                   // cara cuadrilatera de COLOR SOLIDO (= patch 'FaceColor' de MATLAB)
+      var c = this.hex(col), idx = [0, 1, 2, 0, 2, 3], i, k, V = this.st.cverts;
+      for (i = 0; i < 6; i++) { k = idx[i]; V.push(p[3 * k], p[3 * k + 1], p[3 * k + 2], c[0], c[1], c[2]); }
+    },
+    cone3: function (cx, cy, z0, z1, r, col) {     // cono color solido (perfil de radios [r 0], como cylinder de MATLAB)
+      var c = this.hex(col), V = this.st.cverts, n = 24, i;
+      for (i = 0; i < n; i++) {
+        var a0 = 2 * Math.PI * i / n, a1 = 2 * Math.PI * (i + 1) / n;
+        var x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0);
+        var x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+        V.push(x0, y0, z0, c[0], c[1], c[2], x1, y1, z0, c[0], c[1], c[2], cx, cy, z1, c[0], c[1], c[2]);
+      }
+    },
+    fill3a: function (p, col) {                   // cara TRANSLUCIDA de color (= patch 'FaceAlpha' de MATLAB)
+      var c = this.hex(col), idx = [0, 1, 2, 0, 2, 3], i, k, V = this.st.tverts;
+      for (i = 0; i < 6; i++) { k = idx[i]; V.push(p[3 * k], p[3 * k + 1], p[3 * k + 2], c[0], c[1], c[2]); }
+    },
+    cone3a: function (cx, cy, z0, z1, r, col) {    // cono TRANSLUCIDO (cono de dano del concreto)
+      var c = this.hex(col), V = this.st.tverts, n = 24, i;
+      for (i = 0; i < n; i++) {
+        var a0 = 2 * Math.PI * i / n, a1 = 2 * Math.PI * (i + 1) / n;
+        var x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0);
+        var x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+        V.push(x0, y0, z0, c[0], c[1], c[2], x1, y1, z0, c[0], c[1], c[2], cx, cy, z1, c[0], c[1], c[2]);
+      }
     },
     line3: function (x1, y1, z1, x2, y2, z2, col) {
       var c = this.hex(col), L = this.st.lverts;
@@ -132,6 +158,9 @@
     cylinder: function (cx, cy, z0, z1, r, t, nu) {  // cilindro (cara lateral) -> fill3
       nu = nu || 20; var i; for (i = 0; i < nu; i++) { var a0 = i / nu * 6.28318, a1 = (i + 1) / nu * 6.28318, x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0), x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1); this.fill3([x0, y0, z0, x1, y1, z0, x1, y1, z1, x0, y0, z1], t, t, t, t); }
     },
+    cylinder3c: function (cx, cy, z0, z1, r, col, nu) {  // cilindro de COLOR SOLIDO (pernos/varillas grises, como surf 'FaceColor' de MATLAB)
+      nu = nu || 18; for (var i = 0; i < nu; i++) { var a0 = i / nu * 6.28318, a1 = (i + 1) / nu * 6.28318, x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0), x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1); this.fill3c([x0, y0, z0, x1, y1, z0, x1, y1, z1, x0, y0, z1], col); }
+    },
     light: false,                                          // iluminacion 3D (GL3.lighting / lighting$ en el .cpd)
     lighting: function (on) { this.light = !(on === 0 || on === "off" || on === "none" || on === false); },
     shading: function (m) { this.light = !(m === "none" || m === "off" || m === 0); },   // flat/interp -> con luz
@@ -141,8 +170,9 @@
       var vs = "attribute vec3 a;attribute vec3 c;uniform mat4 m;varying vec3 v;varying vec3 vp;void main(){gl_Position=m*vec4(a,1.0);v=c;vp=a;}";
       // uMode: 0=jet suave · 1=bandas DISCRETAS con la paleta ETABS · 2=linea (rgb directo). uLight: 0/1 iluminacion difusa.
       var fs = "#extension GL_OES_standard_derivatives : enable\n"
-        + "precision mediump float;varying vec3 v;varying vec3 vp;uniform float uMode;uniform float uLight;uniform vec3 pal[15];"
+        + "precision mediump float;varying vec3 v;varying vec3 vp;uniform float uMode;uniform float uLight;uniform float uAlpha;uniform vec3 pal[15];"
         + "void main(){"
+        + " if(uMode>2.5){vec3 cc=v; if(uLight>0.5){vec3 Nn=normalize(cross(dFdx(vp),dFdy(vp)));vec3 Ll=normalize(vec3(0.4,0.5,0.85));cc=cc*(0.55+0.45*abs(dot(Nn,Ll)));} gl_FragColor=vec4(cc,uAlpha);return;}" // modo 3: rgb solido + luz + alpha
         + " if(uMode>1.5){gl_FragColor=vec4(v,1.0);return;}" // lineas: rgb directo, sin luz
         + " float t=clamp(v.r,0.0,1.0); vec3 col;"
         + " if(uMode>0.5){"                                  // BANDAS ETABS: indexar la paleta de 15 colores
@@ -159,11 +189,14 @@
       gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
       gl.linkProgram(pr); gl.useProgram(pr); s.pr = pr;
       s.um = gl.getUniformLocation(pr, "m"); s.la = gl.getAttribLocation(pr, "a"); s.lc = gl.getAttribLocation(pr, "c");
-      s.umode = gl.getUniformLocation(pr, "uMode"); s.ulight = gl.getUniformLocation(pr, "uLight");
+      s.umode = gl.getUniformLocation(pr, "uMode"); s.ulight = gl.getUniformLocation(pr, "uLight"); s.ualpha = gl.getUniformLocation(pr, "uAlpha");
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);   // para caras translucidas
       var P = this.pal, pf = []; for (var pi = 0; pi < 15; pi++) { pf.push(P[pi][0], P[pi][1], P[pi][2]); }
       gl.uniform3fv(gl.getUniformLocation(pr, "pal"), new Float32Array(pf));
       s.tb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, s.tb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(s.verts), gl.STATIC_DRAW); s.nv = s.verts.length / 6;
       s.lb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, s.lb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(s.lverts), gl.STATIC_DRAW); s.nl = s.lverts.length / 6;
+      s.cb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, s.cb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(s.cverts), gl.STATIC_DRAW); s.ncf = s.cverts.length / 6;
+      s.tb2 = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, s.tb2); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(s.tverts), gl.STATIC_DRAW); s.ntf = s.tverts.length / 6;
       var draw = function () { GL3._draw(s); }; s.draw = draw; draw();
       var cv = s.cv, drag = false, panning = false, px = 0, py = 0; cv.style.cursor = "grab";
       cv.oncontextmenu = function (e) { e.preventDefault(); };   // permitir arrastrar con boton derecho (pan)
@@ -194,18 +227,21 @@
       gl.enableVertexAttribArray(s.lc); gl.vertexAttribPointer(s.lc, 3, gl.FLOAT, false, 24, 12);
     },
     _draw: function (s) {
-      var gl = s.gl; gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      var gl = s.gl; gl.clearColor(0.07, 0.08, 0.10, 1.0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);   // fondo oscuro (los translucidos resaltan)
       var b = s.bb, cx = (b[0] + b[1]) / 2, cy = (b[2] + b[3]) / 2, cz = (b[4] + b[5]) / 2;
       // TRACKBALL: rotación libre acumulada en s.rot (todos los sentidos). V = pull-back · rot · centrar.
-      if (!s.rot) s.rot = this._mul(this._rotZ(-0.6), this._rotX(-1.25));   // vista iso inicial (modelo Z-up)
+      if (!s.rot) s.rot = this._mul(this._rotX(-1.2566), this._rotZ(-0.6632));   // vista iso inicial (modelo Z-up): el=18, az=38 (rotX·rotZ, sin ladeo)
       var V = this._mul(this._trans(s.panx || 0, s.pany || 0, -s.dist), this._mul(s.rot, this._trans(-cx, -cy, -cz)));
       var P = this._persp(0.8, s.w / s.h, 0.01, s.dist * 12);
       s.mvp = this._mul(P, V);
       gl.uniformMatrix4fv(s.um, false, s.mvp);
       gl.uniform1f(s.umode, GL3.etabs ? 1 : 0);                 // caras: jet suave o bandas ETABS
       gl.uniform1f(s.ulight, GL3.light ? 1 : 0);                // iluminacion difusa on/off
+      gl.uniform1f(s.ualpha, 1.0);                              // opaco por defecto
       this._attr(s, s.tb); gl.drawArrays(gl.TRIANGLES, 0, s.nv);
+      if (s.ncf > 0) { gl.uniform1f(s.umode, 3); gl.uniform1f(s.ulight, 1); this._attr(s, s.cb); gl.drawArrays(gl.TRIANGLES, 0, s.ncf); }  // caras SOLIDAS rgb + luz (fill3c/cone3)
       if (s.nl > 0) { gl.uniform1f(s.umode, 2); this._attr(s, s.lb); gl.drawArrays(gl.LINES, 0, s.nl); }  // lineas: rgb directo
+      if (s.ntf > 0) { gl.uniform1f(s.umode, 3); gl.uniform1f(s.ulight, 1); gl.uniform1f(s.ualpha, 0.13); gl.depthMask(false); this._attr(s, s.tb2); gl.drawArrays(gl.TRIANGLES, 0, s.ntf); gl.depthMask(true); gl.uniform1f(s.ualpha, 1.0); }  // caras TRANSLUCIDAS al final (blending)
       var oc = s.octx; oc.clearRect(0, 0, s.w, s.h);
       if (s.ticks.length) {
         oc.fillStyle = "#444"; oc.font = "11px Segoe UI"; oc.textAlign = "center"; oc.textBaseline = "middle";
@@ -235,4 +271,493 @@
     _rotZ: function (a) { var c = Math.cos(a), s = Math.sin(a); return [c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; }
   };
   global.GL3 = GL3;
+})(window);
+
+/* ===== FE3 v1 (mlplot v3.1, 2026-12-08): MODELO FEM 3D con WebGL — SOLIDOS (hex8 / box), PLACAS con espesor
+   (shell4 / tri, extruidas +-t/2 segun la normal), BARRAS con seccion real (rect b x h, circular d, perfil I) y
+   orientacion, lineas finas, flechas de fuerza/reaccion 3D, presion sobre una cara. Color INTERPOLADO por pixel
+   (mapa en textura), barra de color continua, ORBITA (arrastrar), ZOOM (rueda), PAN (der./Mayus), doble clic =
+   encuadrar, HOVER (parte, elemento, nudo, valor en el cursor). Caras interiores compartidas: ocultas.
+   Deformada opcional: factor 0 por defecto (estado de equilibrio). Flujo .cpd: model3$ ... endfig$ (se dibuja solo). */
+(function (global) {
+  var FE3_V = 1;
+  function patchGL3() {                          // view3$ (GL3.view3) tambien orienta la figura FE3 activa
+    var G = global.GL3; if (!G || G._fe3p) return; G._fe3p = true;
+    var v0 = G.view3, f0 = G.figure3;
+    G.view3 = function (a, e) { if (global.FE3 && FE3.act) return FE3.view(a, e); return v0.call(G, a, e); };
+    G.figure3 = function () { if (global.FE3) FE3.act = false; return f0.apply(G, arguments); };
+  }
+  patchGL3();
+  if (global.FE3 && global.FE3._v === FE3_V) return;
+  function dark() { return !!global.HK_DARK; }
+  // ---- mapas de color: [pos, r, g, b] ; sufijo _r = invertido ----
+  var ST = {
+    jet: [[0, 0, 0, .5], [.125, 0, 0, 1], [.375, 0, 1, 1], [.625, 1, 1, 0], [.875, 1, 0, 0], [1, .5, 0, 0]],
+    parula: [[0, .208, .166, .529], [.2, .02, .42, .88], [.4, .08, .6, .75], [.6, .35, .74, .45], [.8, .85, .73, .24], [1, .976, .984, .055]],
+    viridis: [[0, .267, .005, .329], [.25, .229, .322, .546], [.5, .128, .567, .551], [.75, .369, .789, .383], [1, .993, .906, .144]],
+    turbo: [[0, .19, .07, .23], [.13, .27, .42, .89], [.25, .16, .73, .87], [.38, .14, .93, .6], [.5, .64, .99, .24], [.63, .93, .81, .23], [.75, .99, .55, .12], [.88, .85, .22, .03], [1, .48, .02, .01]],
+    hot: [[0, .04, 0, 0], [.37, 1, 0, 0], [.75, 1, 1, 0], [1, 1, 1, 1]],
+    cool: [[0, 0, 1, 1], [1, 1, 0, 1]],
+    copper: [[0, 0, 0, 0], [.8, 1, .62, .4], [1, 1, .78, .5]],
+    gray: [[0, .1, .1, .1], [1, .95, .95, .95]],
+    blues: [[0, .97, .98, 1], [.5, .42, .68, .84], [1, .03, .19, .42]],
+    reds: [[0, 1, .96, .94], [.5, .98, .42, .29], [1, .4, 0, .05]],
+    coolwarm: [[0, .23, .3, .75], [.5, .87, .87, .87], [1, .71, .02, .15]]
+  };
+  function isMap(n) { n = ("" + (n || "")).toLowerCase().replace(/_r$/, ""); return !!ST[n]; }
+  function cmap(name, t) {
+    name = ("" + (name || "jet")).toLowerCase(); var rv = /_r$/.test(name); if (rv) name = name.slice(0, -2);
+    var S = ST[name] || ST.jet, i; if (rv) t = 1 - t; t = t < 0 ? 0 : (t > 1 ? 1 : t);
+    for (i = 1; i < S.length; i++) if (t <= S[i][0]) { var a = S[i - 1], b = S[i], u = (t - a[0]) / ((b[0] - a[0]) || 1); return [a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, a[3] + (b[3] - a[3]) * u]; }
+    var l = S[S.length - 1]; return [l[1], l[2], l[3]];
+  }
+  var _pc = null;
+  function rgb(col) {                              // cualquier color CSS (nombre, #hex, rgb) -> [r,g,b] 0..1
+    var s = ("" + (col == null ? "" : col)).trim(); if (!s) return [.62, .64, .68];
+    if (!_pc) _pc = document.createElement("canvas").getContext("2d");
+    _pc.fillStyle = "#9ea3ad"; _pc.fillStyle = s; var h = _pc.fillStyle;
+    if (h[0] === "#") return [parseInt(h.substr(1, 2), 16) / 255, parseInt(h.substr(3, 2), 16) / 255, parseInt(h.substr(5, 2), 16) / 255];
+    var m = h.match(/[\d.]+/g); return m ? [m[0] / 255, m[1] / 255, m[2] / 255] : [.62, .64, .68];
+  }
+  function css(c) { return "rgb(" + Math.round(c[0] * 255) + "," + Math.round(c[1] * 255) + "," + Math.round(c[2] * 255) + ")"; }
+  function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+  function scl(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function crs(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function len(a) { return Math.sqrt(dot(a, a)); }
+  function nrm(a) { var l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+  function nf(v) {
+    if (v == null || !isFinite(v)) return "-"; var a = Math.abs(v); if (a < 1e-12) return "0";
+    if (a >= 1e5 || a < 1e-3) return v.toExponential(3); return parseFloat(v.toPrecision(4)).toString();
+  }
+  function N(v) { var x = +("" + v).replace("−", "-"); return isFinite(x) ? x : 0; }
+  var HEXF = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]];   // caras del hexaedro (nudos 1-4 abajo, 5-8 arriba)
+
+  var FE3 = {
+    _v: FE3_V, figs: {}, cur: null, act: false,
+    S: function () { return this.figs[this.cur]; },
+    figure: function (id, w, h) {
+      w = N(w) || 640; h = N(h) || 440;
+      var wrap = document.createElement("div");
+      wrap.style.cssText = "position:relative;display:inline-block;vertical-align:top;margin:4px";
+      var cv = document.createElement("canvas"); cv.id = id;
+      cv.style.cssText = "display:block;border:1px solid #ccc;width:" + w + "px;height:" + h + "px;background:" + (dark() ? "#1a1712" : "#FFFDF6") + ";touch-action:none;cursor:grab";
+      var ov = document.createElement("canvas"); ov.style.cssText = "position:absolute;left:0;top:0;pointer-events:none;width:" + w + "px;height:" + h + "px";
+      var tip = document.createElement("div");
+      tip.style.cssText = "position:absolute;pointer-events:none;display:none;background:rgba(25,28,32,0.92);color:#fff;font:11px Segoe UI;padding:4px 8px;border-radius:4px;white-space:nowrap;z-index:5;box-shadow:0 1px 4px rgba(0,0,0,0.3);line-height:1.35";
+      wrap.appendChild(cv); wrap.appendChild(ov); wrap.appendChild(tip);
+      var sc = document.currentScript;
+      if (sc && sc.parentNode) sc.parentNode.insertBefore(wrap, sc); else document.body.appendChild(wrap);
+      var dpr = Math.max(2, global.devicePixelRatio || 1);
+      cv.width = w * dpr; cv.height = h * dpr; ov.width = w * dpr; ov.height = h * dpr;
+      var octx = ov.getContext("2d"); octx.scale(dpr, dpr);
+      var s = { id: id, w: w, h: h, dpr: dpr, wrap: wrap, cv: cv, ov: ov, octx: octx, tip: tip,
+        nodes: [], parts: [], wires: [], arrows: [], texts: [], cps: [], dots: [],
+        sec: { k: "rect", b: 0.3, h: 0.5, tf: 0, tw: 0 }, ori: null, fac: 0, clim: null, shade: "interp", edges: true,
+        ttl: "", az: -37.5, el: 30, s: 1, ox: 0, oy: 0 };
+      this.figs[id] = s; this.cur = id; this.act = true;
+      this.part("", "jet", "");
+      var me = this; setTimeout(function () { try { me._build(s); } catch (e) { if (global.console) console.error("FE3: " + e.message); } }, 0);
+    },
+    // ---------------- datos ----------------
+    view: function (az, el) { var s = this.S(); s.az = N(az); s.el = N(el); },
+    title: function (t) { this.S().ttl = "" + t; },
+    deform: function (f) { this.S().fac = N(f); },
+    caxis: function (a, b) { a = N(a); b = N(b); this.S().clim = b > a ? [a, b] : null; },
+    mesh: function (f, a, b) { this.deform(f); this.caxis(a, b); },
+    shading: function (m) { this.S().shade = ("" + m).toLowerCase(); },
+    edgesOn: function (on) { this.S().edges = !(on === 0 || on === "0" || on === "off"); },
+    part: function (label, cm, field) {
+      var s = this.S(), P = s.parts[s.parts.length - 1];
+      var p = { label: "" + (label || ""), cmap: "" + (cm || "jet"), field: "" + (field || ""), items: [], n: 0 };
+      if (P && !P.items.length && !P.label) s.parts[s.parts.length - 1] = p; else s.parts.push(p);
+    },
+    _P: function () { var s = this.S(); return s.parts[s.parts.length - 1]; },
+    node: function (x, y, z, v, ux, uy, uz) { this.S().nodes.push({ p: [N(x), N(y), N(z)], u: [N(ux), N(uy), N(uz)], v: N(v) }); },
+    hex: function (n) { this._P().items.push({ k: "hex", n: n.map(N) }); },
+    hex8: function (p, v) { var P = []; for (var i = 0; i < 8; i++) P.push([N(p[3 * i]), N(p[3 * i + 1]), N(p[3 * i + 2])]); this._P().items.push({ k: "hex", P: P, V: v.map(N) }); },
+    box: function (x0, y0, z0, x1, y1, z1, v) {
+      x0 = N(x0); y0 = N(y0); z0 = N(z0); x1 = N(x1); y1 = N(y1); z1 = N(z1);
+      var P = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]];
+      var num = isFinite(+("" + v).replace("−", "-")) && ("" + v).trim() !== "";
+      this._P().items.push(num ? { k: "hex", P: P, V: [N(v), N(v), N(v), N(v), N(v), N(v), N(v), N(v)] } : { k: "hex", P: P, V: null, col: rgb(v) });
+    },
+    shell: function (n, t) { this._P().items.push({ k: "shell", n: n.map(N), t: N(t) }); },
+    quad3: function (p, t, v) {
+      var P = [], k = p.length / 3; for (var i = 0; i < k; i++) P.push([N(p[3 * i]), N(p[3 * i + 1]), N(p[3 * i + 2])]);
+      this._P().items.push({ k: "shell", P: P, t: N(t), V: v.map(N) });
+    },
+    section: function (k, b, h, tf, tw) { this.S().sec = { k: ("" + k).toLowerCase(), b: N(b), h: N(h), tf: N(tf), tw: N(tw) }; },
+    orient: function (x, y, z) { var v = [N(x), N(y), N(z)]; this.S().ori = len(v) > 0 ? v : null; },
+    bar: function (x1, y1, z1, x2, y2, z2, v1, v2) {
+      var s = this.S(); this._P().items.push({ k: "bar", A: [N(x1), N(y1), N(z1)], B: [N(x2), N(y2), N(z2)], v: [N(v1), N(v2)], sec: s.sec, ori: s.ori });
+    },
+    barn: function (n1, n2, v1, v2) { var s = this.S(); this._P().items.push({ k: "bar", n: [N(n1), N(n2)], v: [N(v1), N(v2)], sec: s.sec, ori: s.ori }); },
+    wire: function (x1, y1, z1, x2, y2, z2, col) { this.S().wires.push({ a: [N(x1), N(y1), N(z1)], b: [N(x2), N(y2), N(z2)], c: rgb(col) }); },
+    arrow: function (x, y, z, dx, dy, dz, F, col, label) {   // flecha con la PUNTA en (x,y,z); d = vector (direccion y largo en unidades del modelo)
+      this.S().arrows.push({ tip: [N(x), N(y), N(z)], d: [N(dx), N(dy), N(dz)], F: N(F), c: rgb(col), lab: "" + (label || "") });
+    },
+    text: function (x, y, z, t, col) { this.S().texts.push({ p: [N(x), N(y), N(z)], t: "" + t, c: "" + (col || "") }); },
+    dot: function (x, y, z, col, label) { this.S().dots.push({ p: [N(x), N(y), N(z)], c: rgb(col || "#d62728"), lab: "" + (label || "") }); },
+    cnode: function (k, col) { var s = this.S(); s.dots.push({ n: N(k), c: rgb(col || "#d62728"), lab: "nudo de contacto " + N(k) }); },
+    cp: function (x, y, z, nx, ny, nz, p) { this.S().cps.push({ p: [N(x), N(y), N(z)], n: nrm([N(nx), N(ny), N(nz)]), v: N(p) }); },
+    cpress: function (L, col, label) {                     // flechas de presion: compresion EMPUJA la cara (punta en la cara, desde afuera segun n)
+      var s = this.S(), c = s.cps, pm = 0, i; L = N(L) || 0.1;
+      for (i = 0; i < c.length; i++) pm = Math.max(pm, Math.abs(c[i].v));
+      var prev = null, cc = rgb(col || "#d62728"), lab = "" + (label || "p");
+      for (i = 0; i < c.length; i++) {
+        var q = c[i], l = pm > 0 ? L * Math.abs(q.v) / pm : 0, tail;
+        if (l > 1e-9 * L) {
+          if (q.v > 0) { tail = add(q.p, scl(q.n, l)); s.arrows.push({ tip: q.p, d: scl(q.n, -l), F: q.v, c: cc, lab: lab, cp: 1 }); }
+          else { tail = q.p; s.arrows.push({ tip: add(q.p, scl(q.n, l)), d: scl(q.n, l), F: q.v, c: cc, lab: lab, cp: 1 }); }
+        } else { tail = q.p; s.dots.push({ p: q.p, c: cc, lab: lab + " = 0", small: 1 }); }
+        var e = q.v > 0 ? tail : add(q.p, scl(q.n, l));
+        if (prev) s.wires.push({ a: prev, b: e, c: cc });
+        prev = e;
+      }
+      s.cps = [];
+    },
+    // ---------------- geometria ----------------
+    _build: function (s) {
+      var ML = this, i, j, k, f = s.fac;
+      var X = s.nodes.map(function (n) { return [n.p[0] + f * n.u[0], n.p[1] + f * n.u[1], n.p[2] + f * n.u[2]]; });
+      function nd(id) { return X[id - 1] || [0, 0, 0]; }
+      function nv(id) { var n = s.nodes[id - 1]; return n ? n.v : 0; }
+      // tamano del modelo (para tolerancias y grosor de flechas)
+      var bb = [1e30, -1e30, 1e30, -1e30, 1e30, -1e30];
+      function grow(p) { for (var q = 0; q < 3; q++) { if (p[q] < bb[2 * q]) bb[2 * q] = p[q]; if (p[q] > bb[2 * q + 1]) bb[2 * q + 1] = p[q]; } }
+      X.forEach(grow);
+      s.parts.forEach(function (P) { P.items.forEach(function (it) { if (it.P) it.P.forEach(grow); if (it.A) { grow(it.A); grow(it.B); } }); });
+      s.wires.forEach(function (w) { grow(w.a); grow(w.b); });
+      s.arrows.forEach(function (a) { grow(a.tip); grow(sub(a.tip, a.d)); });
+      s.texts.forEach(function (t) { grow(t.p); }); s.dots.forEach(function (d) { if (d.p) grow(d.p); });
+      if (bb[0] > bb[1]) bb = [0, 1, 0, 1, 0, 1];
+      var D = Math.sqrt(Math.pow(bb[1] - bb[0], 2) + Math.pow(bb[3] - bb[2], 2) + Math.pow(bb[5] - bb[4], 2)) || 1;
+      s.D = D; var tol = D * 1e-6;
+      function key(p) { return Math.round(p[0] / tol) + "," + Math.round(p[1] / tol) + "," + Math.round(p[2] / tol); }
+      // normales nodales de placas (promedio por parte, con signo consistente)
+      var F = [];                                    // caras del modelo: {X:[pts], V:[vals]|null, col, pi, el, typ, nid:[], dd, sn:[normales]|null, ne}
+      s.parts.forEach(function (P, pi) {
+        var solid = !isMap(P.cmap), pc = solid ? rgb(P.cmap) : null, nn = {};
+        P.items.forEach(function (it) {
+          if (it.k === "shell" && it.n) {
+            var q = it.n.map(nd), en = nrm(q.length === 4 ? crs(sub(q[2], q[0]), sub(q[3], q[1])) : crs(sub(q[1], q[0]), sub(q[2], q[0])));
+            it.n.forEach(function (id) { var a = nn[id]; if (!a) nn[id] = en.slice(); else { var sg = dot(a, en) < 0 ? -1 : 1; nn[id] = add(a, scl(en, sg)); } });
+          }
+        });
+        var el = 0;
+        P.items.forEach(function (it) {
+          el++; var col = it.col || pc;
+          if (it.k === "hex") {
+            var Q = it.P || it.n.map(nd), V = it.V || (it.n ? it.n.map(nv) : null), ids = it.n || null;
+            HEXF.forEach(function (fc) {
+              F.push({ X: fc.map(function (a) { return Q[a]; }), V: V ? fc.map(function (a) { return V[a]; }) : null, col: col, pi: pi, el: el, typ: "sólido hex8",
+                nid: ids ? fc.map(function (a) { return ids[a]; }) : null, dd: 1 });
+            });
+          } else if (it.k === "shell") {
+            var q = it.P || it.n.map(nd), m = q.length, Vs = it.V || (it.n ? it.n.map(nv) : null), id2 = it.n || null, t2 = it.t / 2;
+            var en2 = nrm(m === 4 ? crs(sub(q[2], q[0]), sub(q[3], q[1])) : crs(sub(q[1], q[0]), sub(q[2], q[0])));
+            var nrmv = q.map(function (p, a) { if (id2 && nn[id2[a]]) { var v = nrm(nn[id2[a]]); return dot(v, en2) < 0 ? scl(v, -1) : v; } return en2; });
+            var top = q.map(function (p, a) { return add(p, scl(nrmv[a], t2)); }), bot = q.map(function (p, a) { return sub(p, scl(nrmv[a], t2)); });
+            var typ = m === 4 ? "placa shell4" : "placa tri3";
+            F.push({ X: top, V: Vs, col: col, pi: pi, el: el, typ: typ, nid: id2, dd: 1 });
+            F.push({ X: bot.slice().reverse(), V: Vs ? Vs.slice().reverse() : null, col: col, pi: pi, el: el, typ: typ, nid: id2 ? id2.slice().reverse() : null, dd: 1 });
+            for (var a = 0; a < m; a++) {
+              var b = (a + 1) % m;
+              F.push({ X: [bot[a], bot[b], top[b], top[a]], V: Vs ? [Vs[a], Vs[b], Vs[b], Vs[a]] : null, col: col, pi: pi, el: el, typ: typ,
+                nid: id2 ? [id2[a], id2[b], id2[b], id2[a]] : null, dd: 1 });
+            }
+          } else if (it.k === "bar") {
+            var A = it.A || nd(it.n[0]), B = it.B || nd(it.n[1]);
+            ML._barFaces(F, A, B, it.v, it.sec, it.ori, col, pi, el, it.n || null);
+          }
+        });
+        P.n = el;
+      });
+      // ocultar caras interiores compartidas (misma parte, mismos vertices)
+      var cnt = {};
+      F.forEach(function (fc) { if (fc.dd) { fc.key = fc.pi + "|" + fc.X.map(key).sort().join("|"); cnt[fc.key] = (cnt[fc.key] || 0) + 1; } });
+      F = F.filter(function (fc) { return !fc.dd || cnt[fc.key] === 1; });
+      // rangos de color por grupo (campo + mapa); caxis3 fija uno comun
+      var G = {}, rows = [];
+      s.parts.forEach(function (P, pi) {
+        if (!isMap(P.cmap)) return;
+        var gk = P.field + "|" + P.cmap.toLowerCase(); P.gk = gk;
+        if (!G[gk]) { G[gk] = { field: P.field, cmap: P.cmap, lo: 1e30, hi: -1e30, labs: [] }; }
+        if (P.label) G[gk].labs.push(P.label);
+        var cm = P.cmap.toLowerCase(); if (rows.indexOf(cm) < 0 && rows.length < 8) rows.push(cm);
+      });
+      F.forEach(function (fc) { var P = s.parts[fc.pi]; if (fc.V && P.gk) fc.V.forEach(function (v) { var g = G[P.gk]; if (v < g.lo) g.lo = v; if (v > g.hi) g.hi = v; }); });
+      Object.keys(G).forEach(function (gk) {
+        var g = G[gk]; if (s.clim) { g.lo = s.clim[0]; g.hi = s.clim[1]; }
+        if (!(g.hi > g.lo)) { var c = isFinite(g.lo) ? g.lo : 0, dd = Math.abs(c) * 0.01 || 1; g.lo = c - dd; g.hi = c + dd; }
+      });
+      s.groups = G; s.rows = rows; s.F = F;
+      // ---- buffers: 11 floats por vertice: P3 N3 t row C3 ----
+      var T = [], E = [], Wl = [], flat = s.shade === "flat" || s.shade === "faceted";
+      function vx(arr, p, n, t, row, c) { arr.push(p[0], p[1], p[2], n[0], n[1], n[2], t, row, c[0], c[1], c[2]); }
+      var ek = {};
+      function edge(a, b) { var k1 = key(a), k2 = key(b), kk = k1 < k2 ? k1 + "/" + k2 : k2 + "/" + k1; if (ek[kk]) return; ek[kk] = 1; E.push(a[0], a[1], a[2], 0, 0, 0, -1, 0, 0, 0, 0, b[0], b[1], b[2], 0, 0, 0, -1, 0, 0, 0, 0); }
+      F.forEach(function (fc) {
+        var P = s.parts[fc.pi], g = P.gk ? G[P.gk] : null, row = g ? Math.max(0, rows.indexOf(P.cmap.toLowerCase())) : 0, m = fc.X.length, a;
+        var fnrm = nrm(m >= 4 ? crs(sub(fc.X[2], fc.X[0]), sub(fc.X[3], fc.X[1])) : crs(sub(fc.X[1], fc.X[0]), sub(fc.X[2], fc.X[0])));
+        if (m > 4) fnrm = nrm(crs(sub(fc.X[1], fc.X[0]), sub(fc.X[2], fc.X[0])));
+        var ts = [], c = fc.col || [.6, .6, .6], tm = 0;
+        for (a = 0; a < m; a++) { ts.push(g && fc.V && !fc.col ? (fc.V[a] - g.lo) / (g.hi - g.lo) : -1); tm += ts[a]; }
+        if (flat && ts[0] >= -0.5) { tm /= m; for (a = 0; a < m; a++) ts[a] = tm; }
+        for (a = 1; a < m - 1; a++) {
+          [0, a, a + 1].forEach(function (q) { vx(T, fc.X[q], fc.sn ? fc.sn[q] : fnrm, ts[q], row, c); });
+        }
+        if (!fc.ne) for (a = 0; a < m; a++) { if (fc.skipE && fc.skipE[a]) continue; edge(fc.X[a], fc.X[(a + 1) % m]); }
+      });
+      // decoracion: flechas, puntos (color solido, iluminados)
+      s.hp = [];                                     // puntos con hover
+      s.arrows.forEach(function (ar) {
+        ML._arrowGeom(T, ar, D);
+        var lab = ar.lab ? ar.lab + " = " + nf(ar.F) : nf(ar.F);
+        s.hp.push({ p: ar.tip, html: "<b>" + lab + "</b>" + (ar.cp ? "" : "<br>punta en (" + nf(ar.tip[0]) + ", " + nf(ar.tip[1]) + ", " + nf(ar.tip[2]) + ")") });
+        if (ar.lab && !ar.cp) s.texts.push({ p: sub(ar.tip, ar.d), tip: ar.tip, t: lab, c: css(ar.c), arrow: 1 });
+      });
+      s.dots.forEach(function (d) {
+        var p = d.p || (d.n ? X[d.n - 1] : null); if (!p) return; d.p = p;
+        ML._sphere(T, p, D * (d.small ? 0.004 : 0.008), d.c);
+        s.hp.push({ p: p, html: "<b>" + (d.lab || "punto") + "</b><br>(" + nf(p[0]) + ", " + nf(p[1]) + ", " + nf(p[2]) + ")" });
+      });
+      s.wires.forEach(function (w) { Wl.push(w.a[0], w.a[1], w.a[2], 0, 0, 0, -1, 0, w.c[0], w.c[1], w.c[2], w.b[0], w.b[1], w.b[2], 0, 0, 0, -1, 0, w.c[0], w.c[1], w.c[2]); });
+      s.T = new Float32Array(T); s.E = new Float32Array(E); s.Wl = new Float32Array(Wl);
+      s.c = [(bb[0] + bb[1]) / 2, (bb[2] + bb[3]) / 2, (bb[4] + bb[5]) / 2]; s.R = D / 2;
+      this._gl(s); this._fit(s); this._events(s); this._draw(s);
+    },
+    _barFaces: function (F, A, B, v, sec, ori, col, pi, el, ids) {
+      var L = len(sub(B, A)); if (L < 1e-12) return;
+      var x = nrm(sub(B, A)), vo = ori || (Math.abs(x[2]) > 0.99 ? [1, 0, 0] : [0, 0, 1]);
+      var u = sub(vo, scl(x, dot(vo, x))); if (len(u) < 1e-9) u = Math.abs(x[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]; u = nrm(sub(u, scl(x, dot(u, x))));
+      var w = crs(x, u), b = sec.b || 0.1, h = sec.h || b, k = sec.k;
+      function P0(pw, pu) { return add(A, add(scl(w, pw), scl(u, pu))); }
+      function P1(pw, pu) { return add(B, add(scl(w, pw), scl(u, pu))); }
+      var V = v || [0, 0], typ = "barra", nid = ids ? ids : null;
+      function prism(poly, smooth) {                 // extruye un poligono (pw,pu) de A a B: laterales + tapas
+        var m = poly.length, a;
+        for (a = 0; a < m; a++) {
+          var c = (a + 1) % m, q0 = poly[a], q1 = poly[c];
+          var f = { X: [P0(q0[0], q0[1]), P0(q1[0], q1[1]), P1(q1[0], q1[1]), P1(q0[0], q0[1])], V: [V[0], V[0], V[1], V[1]], col: col, pi: pi, el: el, typ: typ,
+            nid: nid ? [nid[0], nid[0], nid[1], nid[1]] : null, ends: [A, A, B, B] };
+          if (smooth) { var n0 = nrm(add(scl(w, q0[0]), scl(u, q0[1]))), n1 = nrm(add(scl(w, q1[0]), scl(u, q1[1]))); f.sn = [n0, n1, n1, n0]; f.ne = 1; }
+          F.push(f);
+        }
+        F.push({ X: poly.map(function (q) { return P0(q[0], q[1]); }), V: poly.map(function () { return V[0]; }), col: col, pi: pi, el: el, typ: typ, nid: nid ? poly.map(function () { return nid[0]; }) : null, ends: poly.map(function () { return A; }) });
+        F.push({ X: poly.map(function (q) { return P1(q[0], q[1]); }), V: poly.map(function () { return V[1]; }), col: col, pi: pi, el: el, typ: typ, nid: nid ? poly.map(function () { return nid[1]; }) : null, ends: poly.map(function () { return B; }) });
+      }
+      function rect(w0, w1, u0, u1) { prism([[w0, u0], [w1, u0], [w1, u1], [w0, u1]]); }
+      if (k === "circ" || k === "circle" || k === "c" || k === "o") {
+        var r = b / 2, poly = [], a; for (a = 0; a < 20; a++) poly.push([r * Math.cos(a * Math.PI / 10), r * Math.sin(a * Math.PI / 10)]); prism(poly, true);
+      } else if (k === "i" || k === "w" || k === "h") {
+        var tf = sec.tf || 0.07 * h, tw = sec.tw || 0.05 * h;
+        rect(-b / 2, b / 2, h / 2 - tf, h / 2); rect(-b / 2, b / 2, -h / 2, -h / 2 + tf); rect(-tw / 2, tw / 2, -h / 2 + tf, h / 2 - tf);
+      } else rect(-b / 2, b / 2, -h / 2, h / 2);
+    },
+    _cyl: function (T, A, B, r0, r1, n, c) {         // cilindro / cono (r1=0) solido con normales suaves
+      var L = len(sub(B, A)); if (L < 1e-12) return;
+      var x = nrm(sub(B, A)), u = nrm(crs(x, Math.abs(x[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])), w = crs(x, u), a;
+      var sl = (r0 - r1) / L;
+      function push(p, nn) { T.push(p[0], p[1], p[2], nn[0], nn[1], nn[2], -1, 0, c[0], c[1], c[2]); }
+      for (a = 0; a < n; a++) {
+        var t0 = 2 * Math.PI * a / n, t1 = 2 * Math.PI * (a + 1) / n;
+        var d0 = add(scl(u, Math.cos(t0)), scl(w, Math.sin(t0))), d1 = add(scl(u, Math.cos(t1)), scl(w, Math.sin(t1)));
+        var n0 = nrm(add(d0, scl(x, sl))), n1 = nrm(add(d1, scl(x, sl)));
+        var a0 = add(A, scl(d0, r0)), a1 = add(A, scl(d1, r0)), b0 = add(B, scl(d0, r1)), b1 = add(B, scl(d1, r1));
+        push(a0, n0); push(a1, n1); push(b1, n1); push(a0, n0); push(b1, n1); push(b0, n0);
+        if (r0 > 0) { var mx = scl(x, -1); push(A, mx); push(a1, mx); push(a0, mx); }
+      }
+    },
+    _arrowGeom: function (T, ar, D) {
+      var L = len(ar.d); if (L < 1e-12) return;
+      var tail = sub(ar.tip, ar.d), u = scl(ar.d, 1 / L);
+      var r = Math.max(Math.min(0.035 * L, 0.009 * D), 0.0025 * D), hl = Math.min(0.32 * L, 6 * r);
+      var neck = sub(ar.tip, scl(u, hl));
+      this._cyl(T, tail, neck, r, r, 12, ar.c);
+      this._cyl(T, neck, ar.tip, 2.4 * r, 0, 14, ar.c);
+    },
+    _sphere: function (T, p, r, c) {
+      var nu = 12, nv = 8, i, j;
+      function P(i, j) { var th = Math.PI * j / nv, ph = 2 * Math.PI * i / nu; return [Math.sin(th) * Math.cos(ph), Math.sin(th) * Math.sin(ph), Math.cos(th)]; }
+      function push(n) { T.push(p[0] + r * n[0], p[1] + r * n[1], p[2] + r * n[2], n[0], n[1], n[2], -1, 0, c[0], c[1], c[2]); }
+      for (j = 0; j < nv; j++) for (i = 0; i < nu; i++) { var a = P(i, j), b = P(i + 1, j), d = P(i + 1, j + 1), e = P(i, j + 1); push(a); push(b); push(d); push(a); push(d); push(e); }
+    },
+    // ---------------- WebGL ----------------
+    _gl: function (s) {
+      var gl = s.cv.getContext("webgl", { antialias: true, preserveDrawingBuffer: true, alpha: true }) || s.cv.getContext("experimental-webgl");
+      s.gl = gl; if (!gl) { s.octx.fillStyle = "#c00"; s.octx.fillText("WebGL no disponible", 10, 20); return; }
+      var vs = "precision highp float;attribute vec3 aP;attribute vec3 aN;attribute float aT;attribute float aR;attribute vec3 aC;"
+        + "uniform vec3 uC;uniform vec3 uX;uniform vec3 uY;uniform vec3 uZ;uniform vec4 uV;uniform vec2 uWH;"
+        + "varying float vT;varying float vR;varying vec3 vC;varying vec3 vN;"
+        + "void main(){vec3 q=aP-uC;float xv=dot(uX,q),yv=dot(uY,q),zv=dot(uZ,q);"
+        + "float px=uWH.x*0.5+uV.y+xv*uV.x;float py=uWH.y*0.5+uV.z-yv*uV.x;"
+        + "gl_Position=vec4(px/uWH.x*2.0-1.0,1.0-py/uWH.y*2.0,-zv/uV.w,1.0);"
+        + "vN=vec3(dot(uX,aN),dot(uY,aN),dot(uZ,aN));vT=aT;vR=aR;vC=aC;}";
+      var fs = "precision mediump float;uniform sampler2D uL;uniform float uLine;uniform float uA;"
+        + "varying float vT;varying float vR;varying vec3 vC;varying vec3 vN;"
+        + "void main(){if(uLine>0.5){gl_FragColor=vec4(vC,uA);return;}"
+        + "vec3 b=vC;if(vT>-0.5){b=texture2D(uL,vec2(clamp(vT,0.0,1.0)*0.996+0.002,(vR+0.5)/8.0)).rgb;}"
+        + "vec3 n=normalize(vN);if(n.z<0.0)n=-n;vec3 L=normalize(vec3(-0.35,0.55,1.0));float d=max(dot(n,L),0.0);"
+        + "vec3 H=normalize(L+vec3(0.0,0.0,1.0));float sp=pow(max(dot(n,H),0.0),40.0)*0.16;"
+        + "gl_FragColor=vec4(b*(0.40+0.60*d)+vec3(sp),1.0);}";
+      function sh(t, src) { var o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error("FE3 shader: " + gl.getShaderInfoLog(o)); return o; }
+      var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); gl.useProgram(pr); s.pr = pr;
+      ["uC", "uX", "uY", "uZ", "uV", "uWH", "uL", "uLine", "uA"].forEach(function (n) { s[n] = gl.getUniformLocation(pr, n); });
+      s.aP = gl.getAttribLocation(pr, "aP"); s.aN = gl.getAttribLocation(pr, "aN"); s.aT = gl.getAttribLocation(pr, "aT"); s.aR = gl.getAttribLocation(pr, "aR"); s.aC = gl.getAttribLocation(pr, "aC");
+      function buf(a) { var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); return b; }
+      s.bT = buf(s.T); s.bE = buf(s.E); s.bW = buf(s.Wl);
+      var lut = new Uint8Array(256 * 8 * 4), r, i;           // textura: una fila de 256 colores por mapa
+      for (r = 0; r < 8; r++) for (i = 0; i < 256; i++) { var c = cmap(s.rows[r] || "jet", i / 255), o = (r * 256 + i) * 4; lut[o] = c[0] * 255; lut[o + 1] = c[1] * 255; lut[o + 2] = c[2] * 255; lut[o + 3] = 255; }
+      var tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 8, 0, gl.RGBA, gl.UNSIGNED_BYTE, lut);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.uniform1i(s.uL, 0);
+    },
+    _basis: function (s) {                           // view(az,el) de MATLAB: Z arriba, az desde -Y antihorario
+      var el = Math.max(-89.5, Math.min(89.5, s.el)) * Math.PI / 180, az = s.az * Math.PI / 180;
+      var e = [Math.sin(az) * Math.cos(el), -Math.cos(az) * Math.cos(el), Math.sin(el)], f = scl(e, -1);
+      var r = nrm(crs(f, [0, 0, 1])), u = crs(r, f);
+      s.bx = r; s.by = u; s.bz = e;
+    },
+    _rows: function (s) { return Object.keys(s.groups || {}).length; },
+    _area: function (s) { var ncb = this._rows(s); return { x0: 8, x1: s.w - (ncb ? 92 : 12), y0: s.ttl ? 30 : 10, y1: s.h - 22 }; },
+    _fit: function (s) {
+      this._basis(s);
+      var T = s.T, i, xmin = 1e30, xmax = -1e30, ymin = 1e30, ymax = -1e30, c = s.c;
+      function acc(x, y, z) { var q = [x - c[0], y - c[1], z - c[2]], a = dot(s.bx, q), b = dot(s.by, q); if (a < xmin) xmin = a; if (a > xmax) xmax = a; if (b < ymin) ymin = b; if (b > ymax) ymax = b; }
+      for (i = 0; i < T.length; i += 11) acc(T[i], T[i + 1], T[i + 2]);
+      for (i = 0; i < s.Wl.length; i += 11) acc(s.Wl[i], s.Wl[i + 1], s.Wl[i + 2]);
+      s.texts.forEach(function (t) { acc(t.p[0], t.p[1], t.p[2]); });
+      if (xmin > xmax) { xmin = ymin = -1; xmax = ymax = 1; }
+      var A = this._area(s), aw = A.x1 - A.x0, ah = A.y1 - A.y0;
+      s.s = 0.94 * Math.min(aw / ((xmax - xmin) || 1), ah / ((ymax - ymin) || 1));
+      s.ox = (A.x0 + A.x1) / 2 - s.w / 2 - s.s * (xmin + xmax) / 2;
+      s.oy = (A.y0 + A.y1) / 2 - s.h / 2 + s.s * (ymin + ymax) / 2;
+    },
+    _scr: function (s, p) { var q = sub(p, s.c); return [s.w / 2 + s.ox + dot(s.bx, q) * s.s, s.h / 2 + s.oy - dot(s.by, q) * s.s, dot(s.bz, q)]; },
+    _attr: function (s, b) {
+      var gl = s.gl; gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      [[s.aP, 3, 0], [s.aN, 3, 12], [s.aT, 1, 24], [s.aR, 1, 28], [s.aC, 3, 32]].forEach(function (a) { if (a[0] < 0) return; gl.enableVertexAttribArray(a[0]); gl.vertexAttribPointer(a[0], a[1], gl.FLOAT, false, 44, a[2]); });
+    },
+    _draw: function (s) {
+      this._basis(s); s.ver = (s.ver || 0) + 1;
+      var gl = s.gl;
+      if (gl) {
+        gl.viewport(0, 0, s.cv.width, s.cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+        gl.uniform3fv(s.uC, s.c); gl.uniform3fv(s.uX, s.bx); gl.uniform3fv(s.uY, s.by); gl.uniform3fv(s.uZ, s.bz);
+        gl.uniform4f(s.uV, s.s, s.ox, s.oy, s.R * 1.6); gl.uniform2f(s.uWH, s.w, s.h);
+        gl.disable(gl.BLEND); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
+        gl.uniform1f(s.uLine, 0); gl.uniform1f(s.uA, 1);
+        this._attr(s, s.bT); gl.drawArrays(gl.TRIANGLES, 0, s.T.length / 11);
+        gl.disable(gl.POLYGON_OFFSET_FILL); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.uniform1f(s.uLine, 1);
+        if (s.edges && s.E.length && !(s.shade === "interp" && s.drag && s.E.length > 60000)) { gl.uniform1f(s.uA, dark() ? 0.5 : 0.42); this._attr(s, s.bE); gl.drawArrays(gl.LINES, 0, s.E.length / 11); }
+        if (s.Wl.length) { gl.uniform1f(s.uA, 1); this._attr(s, s.bW); gl.drawArrays(gl.LINES, 0, s.Wl.length / 11); }
+      }
+      this._over(s);
+    },
+    _over: function (s) {                            // capa 2D: titulo, barras de color, triedro, rotulos, ayuda, marca de hover
+      var c = s.octx, ML = this, i; c.clearRect(0, 0, s.w, s.h);
+      var fg = dark() ? "#f3eddd" : "#222", fg2 = dark() ? "#c9c0ad" : "#555";
+      if (s.ttl) { c.fillStyle = fg; c.font = "bold 14px Segoe UI"; c.textAlign = "center"; c.textBaseline = "top"; c.fillText(s.ttl, s.w / 2, 6); }
+      // barras de color (una por grupo campo+mapa), continuas
+      var gk = Object.keys(s.groups || {}), ng = gk.length, y0 = s.ttl ? 40 : 22, y1 = s.h - 30, gap = 40, hh = ng ? (y1 - y0 - (ng - 1) * gap) / ng : 0;
+      gk.forEach(function (k, gi) {
+        var g = s.groups[k], top = y0 + gi * (hh + gap), x = s.w - 80, n = 120, j;
+        for (j = 0; j < n; j++) { c.fillStyle = css(cmap(g.cmap, 1 - j / n)); c.fillRect(x, top + hh * j / n, 14, hh / n + 0.6); }
+        c.strokeStyle = fg2; c.lineWidth = 0.8; c.strokeRect(x, top, 14, hh);
+        c.fillStyle = fg; c.font = "10px Segoe UI"; c.textAlign = "left"; c.textBaseline = "middle";
+        for (j = 0; j <= 4; j++) { var yy = top + hh * j / 4; c.fillText(nf(g.hi - (g.hi - g.lo) * j / 4), x + 18, yy); c.beginPath(); c.moveTo(x + 14, yy); c.lineTo(x + 17, yy); c.stroke(); }
+        c.font = "bold 10px Segoe UI"; c.textAlign = "center"; c.textBaseline = "bottom";
+        var lab = g.field + (ng > 1 && g.labs.length ? " · " + g.labs.join(", ") : "");
+        ML._fitText(c, lab, x + 20, top - 10, 150, s.w);
+      });
+      // rotulos 3D
+      s.texts.forEach(function (t) {
+        var q = ML._scr(s, t.p), tx = q[0] + 6, ty = q[1]; c.fillStyle = t.c || fg; c.font = (t.arrow ? "bold " : "") + "11px Segoe UI"; c.textAlign = "left"; c.textBaseline = "middle";
+        if (t.arrow && t.tip) { var r = ML._scr(s, t.tip), dx = q[0] - r[0], dy = q[1] - r[1];   // rotulo en la cola, del lado opuesto a la punta
+          c.textAlign = "center"; tx = q[0]; ty = Math.abs(dy) >= Math.abs(dx) ? q[1] + (dy < 0 ? -10 : 10) : q[1] - 10;
+          if (Math.abs(dy) < Math.abs(dx)) { c.textAlign = dx < 0 ? "right" : "left"; tx = q[0] + (dx < 0 ? -4 : 4); } }
+        c.lineJoin = "round"; c.strokeStyle = dark() ? "rgba(20,18,14,0.85)" : "rgba(255,253,246,0.9)"; c.lineWidth = 3.5; c.strokeText(t.t, tx, ty);
+        c.fillText(t.t, tx, ty);
+      });
+      // triedro XYZ
+      var ox = 34, oy = s.h - 40, L = 22, ax = [[1, 0, 0, "#d62728", "X"], [0, 1, 0, "#2ca02c", "Y"], [0, 0, 1, "#1f6feb", "Z"]];
+      ax.forEach(function (a) { var v = [a[0], a[1], a[2]], px = ox + dot(s.bx, v) * L, py = oy - dot(s.by, v) * L;
+        c.strokeStyle = a[3]; c.lineWidth = 2; c.beginPath(); c.moveTo(ox, oy); c.lineTo(px, py); c.stroke();
+        c.fillStyle = a[3]; c.font = "bold 10px Segoe UI"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(a[4], ox + dot(s.bx, v) * (L + 8), oy - dot(s.by, v) * (L + 8)); });
+      c.fillStyle = "#999"; c.font = "10px Segoe UI"; c.textAlign = "right"; c.textBaseline = "bottom";
+      c.fillText("arrastrar: girar · rueda: zoom · der./Mayús: mover · doble clic: encuadrar", s.w - 6, s.h - 4);
+      if (s.hm) { c.strokeStyle = "#fff"; c.lineWidth = 3; c.beginPath(); c.arc(s.hm[0], s.hm[1], 5, 0, 6.2832); c.stroke(); c.strokeStyle = "#111"; c.lineWidth = 1.5; c.stroke(); }
+    },
+    _fitText: function (c, t, x, y, wmax, W) { var f = 10; c.font = "bold " + f + "px Segoe UI"; while (c.measureText(t).width > wmax && f > 7) { f--; c.font = "bold " + f + "px Segoe UI"; } var tw = c.measureText(t).width; c.textAlign = "center"; c.fillText(t, Math.max(tw / 2 + 2, Math.min(x, W - tw / 2 - 3)), y); },
+    // ---------------- interaccion ----------------
+    _events: function (s) {
+      var ML = this, cv = s.cv, ptr = {}, mode = null, lx = 0, ly = 0, pd = 0, raf = 0;
+      function redraw() { if (raf) return; raf = requestAnimationFrame(function () { raf = 0; ML._draw(s); }); }
+      function pos(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+      cv.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      cv.addEventListener("pointerdown", function (e) {
+        ptr[e.pointerId] = pos(e); try { cv.setPointerCapture(e.pointerId); } catch (x) { }
+        var k = Object.keys(ptr);
+        if (k.length === 2) { var a = ptr[k[0]], b = ptr[k[1]]; pd = Math.hypot(a[0] - b[0], a[1] - b[1]); mode = "pinch"; }
+        else { mode = (e.button === 2 || e.button === 1 || e.shiftKey) ? "pan" : "rot"; }
+        lx = e.clientX; ly = e.clientY; s.drag = true; s.hm = null; s.tip.style.display = "none"; cv.style.cursor = mode === "pan" ? "move" : "grabbing"; e.preventDefault();
+      });
+      cv.addEventListener("pointermove", function (e) {
+        var p = pos(e);
+        if (!s.drag) { ML._hover(s, p[0], p[1]); return; }
+        if (ptr[e.pointerId]) ptr[e.pointerId] = p;
+        if (mode === "pinch") { var k = Object.keys(ptr); if (k.length === 2) { var a = ptr[k[0]], b = ptr[k[1]], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pd > 0) ML._zoom(s, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d / pd); pd = d; redraw(); } return; }
+        var dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+        if (mode === "pan") { s.ox += dx; s.oy += dy; } else { s.az -= dx * 0.45; s.el = Math.max(-89.5, Math.min(89.5, s.el + dy * 0.45)); }
+        redraw();
+      });
+      function up(e) { delete ptr[e.pointerId]; if (!Object.keys(ptr).length) { s.drag = false; mode = null; cv.style.cursor = "grab"; redraw(); } }
+      cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+      cv.addEventListener("pointerleave", function () { if (!s.drag) { s.tip.style.display = "none"; s.hm = null; redraw(); } });
+      cv.addEventListener("wheel", function (e) { var p = pos(e); ML._zoom(s, p[0], p[1], Math.exp(-e.deltaY * 0.0015)); redraw(); e.preventDefault(); }, { passive: false });
+      cv.addEventListener("dblclick", function () { ML._fit(s); redraw(); });
+    },
+    _zoom: function (s, px, py, k) { s.ox = px - s.w / 2 - (px - s.w / 2 - s.ox) * k; s.oy = py - s.h / 2 - (py - s.h / 2 - s.oy) * k; s.s *= k; },
+    _hover: function (s, mx, my) {
+      var ML = this, i, best = null, bz = -1e30, F = s.F || [], html = null, hm = null;
+      // 1) puntos (flechas, contacto) a <= 9 px
+      var bd = 81;
+      (s.hp || []).forEach(function (h) { var q = ML._scr(s, h.p), d = (q[0] - mx) * (q[0] - mx) + (q[1] - my) * (q[1] - my); if (d < bd) { bd = d; html = h.html; hm = q; } });
+      if (!html) {
+        // 2) cara mas cercana bajo el cursor (triangulos en abanico) + baricentricas
+        for (i = 0; i < F.length; i++) {
+          var fc = F[i], Q = fc.Q && fc.qv === s.ver ? fc.Q : (fc.Q = fc.X.map(function (p) { return ML._scr(s, p); }), fc.qv = s.ver, fc.Q), m = Q.length, a;
+          for (a = 1; a < m - 1; a++) {
+            var A = Q[0], B = Q[a], C = Q[a + 1], det = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]); if (Math.abs(det) < 1e-9) continue;
+            var l1 = ((B[1] - C[1]) * (mx - C[0]) + (C[0] - B[0]) * (my - C[1])) / det, l2 = ((C[1] - A[1]) * (mx - C[0]) + (A[0] - C[0]) * (my - C[1])) / det, l3 = 1 - l1 - l2;
+            if (l1 < -1e-6 || l2 < -1e-6 || l3 < -1e-6) continue;
+            var z = l1 * A[2] + l2 * B[2] + l3 * C[2];
+            if (z > bz) { bz = z; best = { fc: fc, i: [0, a, a + 1], l: [l1, l2, l3] }; }
+          }
+        }
+        if (best) {
+          var fc2 = best.fc, P = s.parts[fc2.pi], Qs = fc2.Q, k, nb = 0, nd = 1e30;
+          for (k = 0; k < Qs.length; k++) { var dd = (Qs[k][0] - mx) * (Qs[k][0] - mx) + (Qs[k][1] - my) * (Qs[k][1] - my); if (dd < nd) { nd = dd; nb = k; } }
+          var pc = [0, 0, 0], vc = 0; for (k = 0; k < 3; k++) { pc = add(pc, scl(fc2.X[best.i[k]], best.l[k])); if (fc2.V) vc += best.l[k] * fc2.V[best.i[k]]; }
+          var fld = P.field || "valor", np = fc2.ends ? fc2.ends[nb] : fc2.X[nb];
+          html = "<b>" + (P.label || "parte " + (fc2.pi + 1)) + "</b> · " + fc2.typ + " " + fc2.el
+            + "<br>" + (fc2.nid ? "nudo " + fc2.nid[nb] : "vértice") + " (" + nf(np[0]) + ", " + nf(np[1]) + ", " + nf(np[2]) + ")" + (fc2.V ? ": " + fld + " = <b>" + nf(fc2.V[nb]) + "</b>" : "")
+            + (fc2.V ? "<br>en el cursor: " + fld + " = " + nf(vc) : "")
+            + "<br><span style='opacity:.75'>(x, y, z) = (" + nf(pc[0]) + ", " + nf(pc[1]) + ", " + nf(pc[2]) + ")</span>";
+          hm = ML._scr(s, np);
+        }
+      }
+      if (html) { s.tip.innerHTML = html; s.tip.style.display = "block"; var tw = s.tip.offsetWidth; s.tip.style.left = (mx + 14 + tw > s.w ? mx - tw - 12 : mx + 14) + "px"; s.tip.style.top = Math.max(0, my - 20) + "px"; }
+      else s.tip.style.display = "none";
+      s.hm = hm; this._over(s);
+    }
+  };
+  global.FE3 = FE3;
 })(window);
