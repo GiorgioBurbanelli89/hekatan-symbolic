@@ -1,21 +1,21 @@
 #hide
-"mlplot.cpd — API de graficas estilo MATLAB para Calcpad.
+"mlplot.cpd v3 (2026-12-08) — API de graficas estilo MATLAB / Manim para Calcpad, SIN IMAGENES.
 "Todo el dibujo (canvas/<>) vive en mlplot.js. Estas #def SOLO llaman a ML.* :
 "ningun .cpd del usuario escribe '<> , solo: #include mlplot.cpd ; calcular ; graficar.
-"Nombres = funciones de MATLAB. Color = ULTIMO argumento, pelado (red, #0000cc, royalblue).
+"Nombres = funciones de MATLAB (y de Manim donde ayuda, ver API.md). Color = ULTIMO argumento, pelado (red, #0000cc, royalblue).
+"HOVER SIEMPRE: toda figura muestra cursor + valor (curva, nudo, elemento Q4, campo o coordenadas).
 "
 "USO:
 "  #include mlplot.cpd
 "  ... calculos ...
+"  #round 6                    ' (las coordenadas salen con los decimales de #round)
 "  #val
 "  figure$(fig1; W; H)        ' abre el lienzo (w,h en px)
-"  axis$(x0; x1; y0; y1)      ' rango de datos -> mapea a pixeles
-"  patch$(x1;y1; x2;y2; x3;y3; x4;y4; t)   ' cuadrilatero coloreado por t (0..1), jet_r
-"  plot$(x1;y1; x2;y2; col)   ' segmento
-"  quiver$(x;y; dx;dy; col)   ' flecha (vector)
-"  moment$(x;y; col)          ' flecha curva de momento
-"  text$(x;y; s; col) | title$(s) | xlabel$(s) | ylabel$(s)
-"  colorbar$(vmin; vmax)      ' barra de color con valores
+"  axis$(x0; x1; y0; y1)      ' rango de datos (aspecto 1:1) ; axes de Manim = escala libre + grilla
+"  curvas: pt (x;y) en un #for y luego plotv (col; nombre)
+"  malla Q4: node, body, quad, meshplot ; contacto: cp + cpress ; 3D: spt + surf ; animacion: anim, frame, endanim
+"  (firmas completas en API.md)
+"  title$(s) | xlabel$(s) | ylabel$(s) | colorbar$(vmin; vmax)
 "  endfig$                    ' cierra
 "  #equ
 "
@@ -32,8 +32,10 @@
 #def datatip$(s$) = 'ML.datatip("s$");
 #def datapoint$(x$; y$; v$) = 'ML.datapoint('x$', 'y$', 'v$');
 #def hold$ = 'ML.hold();
+#def axes$(x0$; x1$; y0$; y1$; ndx$; ndy$) = 'ML.axes('x0$', 'x1$', 'y0$', 'y1$', 'ndx$', 'ndy$');
 "--- RELLENOS / MALLAS ---
 #def patch$(x1$; y1$; x2$; y2$; x3$; y3$; x4$; y4$; t$) = 'ML.patch(['x1$', 'y1$', 'x2$', 'y2$', 'x3$', 'y3$', 'x4$', 'y4$'], 't$');
+#def patchi$(x1$; y1$; x2$; y2$; x3$; y3$; x4$; y4$; t1$; t2$; t3$; t4$) = 'ML.patchi(['x1$', 'y1$', 'x2$', 'y2$', 'x3$', 'y3$', 'x4$', 'y4$'], 't1$', 't2$', 't3$', 't4$');
 #def fill$(x1$; y1$; x2$; y2$; x3$; y3$; x4$; y4$; col$) = 'ML.fill(['x1$', 'y1$', 'x2$', 'y2$', 'x3$', 'y3$', 'x4$', 'y4$'], "col$");
 #def rectangle$(x1$; y1$; x2$; y2$; col$) = 'ML.rectangle('x1$', 'y1$', 'x2$', 'y2$', "col$");
 "--- LINEAS / PUNTOS ---
@@ -65,7 +67,9 @@
 #def ylabel$(s$) = 'ML.ylabel("s$");
 "--- COLOR ---
 #def colorbar$(vmin$; vmax$) = 'ML.colorbar('vmin$', 'vmax$');
+#def colorbarr$(vmin$; vmax$) = 'ML.colorbar('vmin$', 'vmax$', 1);
 #def colormap$(name$) = 'ML.colormap("name$");
+#def caxis$(vmin$; vmax$) = 'ML.caxis('vmin$', 'vmax$');
 "--- 3D (surf / mesh / fill3) ; flujo: figure$ view3$ axis3$ fill3$... render3$ colorbar$ endfig$ ---
 #def figure3$(id$; w$; h$) = '<script src="https://calcpad.local/glplot.js"></script><script>GL3.figure3("id$", 'w$', 'h$');
 #def line3$(x1$; y1$; z1$; x2$; y2$; z2$; col$) = 'GL3.line3('x1$', 'y1$', 'z1$', 'x2$', 'y2$', 'z2$', "col$");
@@ -79,6 +83,10 @@
 #def view3$(az$; el$) = 'GL3.view3('az$', 'el$');
 #def axis3$(x0$; x1$; y0$; y1$; z0$; z1$) = 'GL3.axis3('x0$', 'x1$', 'y0$', 'y1$', 'z0$', 'z1$');
 #def fill3$(x1$; y1$; z1$; x2$; y2$; z2$; x3$; y3$; z3$; x4$; y4$; z4$; t1$; t2$; t3$; t4$) = 'GL3.fill3(['x1$', 'y1$', 'z1$', 'x2$', 'y2$', 'z2$', 'x3$', 'y3$', 'z3$', 'x4$', 'y4$', 'z4$'], 't1$', 't2$', 't3$', 't4$');
+#def fill3c$(x1$; y1$; z1$; x2$; y2$; z2$; x3$; y3$; z3$; x4$; y4$; z4$; col$) = 'GL3.fill3c(['x1$', 'y1$', 'z1$', 'x2$', 'y2$', 'z2$', 'x3$', 'y3$', 'z3$', 'x4$', 'y4$', 'z4$'], "col$");
+#def cone3$(cx$; cy$; z0$; z1$; r$; col$) = 'GL3.cone3('cx$', 'cy$', 'z0$', 'z1$', 'r$', "col$");
+#def fill3a$(x1$; y1$; z1$; x2$; y2$; z2$; x3$; y3$; z3$; x4$; y4$; z4$; col$) = 'GL3.fill3a(['x1$', 'y1$', 'z1$', 'x2$', 'y2$', 'z2$', 'x3$', 'y3$', 'z3$', 'x4$', 'y4$', 'z4$'], "col$");
+#def cone3a$(cx$; cy$; z0$; z1$; r$; col$) = 'GL3.cone3a('cx$', 'cy$', 'z0$', 'z1$', 'r$', "col$");
 "--- 3D charts (scatter3 / quiver3 / stem3) ---
 #def scatter3$(x$; y$; z$; t$) = 'GL3.point3('x$', 'y$', 'z$', 't$');
 #def quiver3$(x$; y$; z$; dx$; dy$; dz$; col$) = 'GL3.quiver3('x$', 'y$', 'z$', 'dx$', 'dy$', 'dz$', "col$");
@@ -86,12 +94,39 @@
 #def trisurf$(x1$; y1$; z1$; x2$; y2$; z2$; x3$; y3$; z3$; t1$; t2$; t3$) = 'GL3.tri3('x1$', 'y1$', 'z1$', 'x2$', 'y2$', 'z2$', 'x3$', 'y3$', 'z3$', 't1$', 't2$', 't3$');
 #def sphere3$(cx$; cy$; cz$; r$; t$) = 'GL3.sphere('cx$', 'cy$', 'cz$', 'r$', 't$');
 #def cylinder3$(cx$; cy$; z0$; z1$; r$; t$) = 'GL3.cylinder('cx$', 'cy$', 'z0$', 'z1$', 'r$', 't$');
+#def cylinder3c$(cx$; cy$; z0$; z1$; r$; col$) = 'GL3.cylinder3c('cx$', 'cy$', 'z0$', 'z1$', 'r$', "col$");
 #def lighting$(on$) = 'GL3.lighting("on$");
 #def shading$(m$) = 'GL3.shading("m$");
 #def render3$ = 'GL3.render3();
-"--- BOTONES paso a paso (stepper) ; flujo: steps$ step$... endsteps$ ---
-"  En el texto de step$: *negrita* y // = salto de linea. Evitar " ; ' < > en el texto.
+"--- BOTONES paso a paso (stepper widget) ---
 #def steps$(titulo$) = '<script src="https://calcpad.local/mlplot.js"></script><script>ML.steps("titulo$");
 #def step$(t$; html$) = 'ML.step("t$", "html$");
 #def endsteps$ = 'ML.endsteps();</script>
+"--- mlplot2: relleno suave, isolineas, hover continuo, bandas SAFE ; usar DESPUES de los datapoint de los nx*ny nudos (fila a fila, x rapido) ---
+#def smooth$(nx$; ny$; vmin$; vmax$) = 'ML.smooth('nx$', 'ny$', 'vmin$', 'vmax$');
+#def isolines$(nx$; ny$; v0$; dv$; v1$) = 'ML.isolines('nx$', 'ny$', 'v0$', 'dv$', 'v1$');
+#def isoline$(nx$; ny$; v$) = 'ML.isolines('nx$', 'ny$', 'v$', 1, 'v$');
+#def fieldtip$(label$; dec$) = 'ML.fieldtip("label$", 'dec$');
+#def bands$(nx$; ny$; vmin$; vmax$; step$) = 'ML.bands('nx$', 'ny$', 'vmin$', 'vmax$', 'step$');
+#def safebar$(vmin$; vmax$; step$) = 'ML.safebar('vmin$', 'vmax$', 'step$');
+"--- v3: curvas y(x) muestreadas (plot de vectores: el .cpd hace el #for con pt) = MATLAB plot(x,y) = Manim axes.plot ---
+#def pt$(x$; y$) = 'ML.pt('x$', 'y$');
+#def plotv$(col$; label$) = 'ML.plotv("col$", "label$");
+#def scatterv$(col$; label$) = 'ML.scatterv("col$", "label$");
+"--- v3: malla Q4 deformada, uno o varios cuerpos con colormap y borde propios (contacto) ---
+#def node$(x$; y$; ux$; uy$; v$) = 'ML.node('x$', 'y$', 'ux$', 'uy$', 'v$');
+#def body$(label$; cmap$; edge$) = 'ML.body("label$", "cmap$", "edge$");
+#def quad$(n1$; n2$; n3$; n4$) = 'ML.quad('n1$', 'n2$', 'n3$', 'n4$');
+#def meshplot$(scale$; vmin$; vmax$; field$; ghost$) = 'ML.meshplot('scale$', 'vmin$', 'vmax$', "field$", 'ghost$');
+"--- v3: flechas de presion de contacto (normal saliente del cuerpo cargado; p>0 compresion) ---
+#def cp$(x$; y$; nx$; ny$; p$) = 'ML.cp('x$', 'y$', 'nx$', 'ny$', 'p$');
+#def cpress$(len$; col$; label$) = 'ML.cpress('len$', "col$", "label$");
+"--- v3: superficie z(x,y) en canvas (orbita + hover), sin WebGL = MATLAB surf = Manim Surface ---
+#def spt$(x$; y$; z$) = 'ML.spt('x$', 'y$', 'z$');
+#def surf$(nx$; ny$; label$; cmap$) = 'ML.surf('nx$', 'ny$', "label$", "cmap$");
+#def view$(az$; el$) = 'ML.view('az$', 'el$');
+"--- v3: animacion por paso (slider + play) = Manim ValueTracker ---
+#def anim$(label$) = 'ML.anim("label$");
+#def frame$(v$) = 'ML.frame('v$');
+#def endanim$ = 'ML.endanim();
 #show
