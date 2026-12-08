@@ -353,7 +353,7 @@
       cv.width = w * dpr; cv.height = h * dpr; ov.width = w * dpr; ov.height = h * dpr;
       var octx = ov.getContext("2d"); octx.scale(dpr, dpr);
       var s = { id: id, w: w, h: h, dpr: dpr, wrap: wrap, cv: cv, ov: ov, octx: octx, tip: tip,
-        nodes: [], parts: [], wires: [], arrows: [], texts: [], cps: [], dots: [],
+        nodes: [], parts: [], wires: [], arrows: [], texts: [], cps: [], dots: [], sups: [],
         sec: { k: "rect", b: 0.3, h: 0.5, tf: 0, tw: 0 }, ori: null, fac: 0, clim: null, shade: "interp", edges: true,
         ttl: "", az: -37.5, el: 30, s: 1, ox: 0, oy: 0 };
       this.figs[id] = s; this.cur = id; this.act = true;
@@ -363,6 +363,7 @@
     // ---------------- datos ----------------
     view: function (az, el) { var s = this.S(); s.az = N(az); s.el = N(el); },
     title: function (t) { this.S().ttl = "" + t; },
+    nums: function (nn, ne) { var s = this.S(); s.nn = +nn; s.ne = +ne; },   // numeros de nudos (rojo) y elementos (azul) en 3D
     deform: function (f) { this.S().fac = N(f); },
     caxis: function (a, b) { a = N(a); b = N(b); this.S().clim = b > a ? [a, b] : null; },
     mesh: function (f, a, b) { this.deform(f); this.caxis(a, b); },
@@ -383,7 +384,7 @@
       var num = isFinite(+("" + v).replace("−", "-")) && ("" + v).trim() !== "";
       this._P().items.push(num ? { k: "hex", P: P, V: [N(v), N(v), N(v), N(v), N(v), N(v), N(v), N(v)] } : { k: "hex", P: P, V: null, col: rgb(v) });
     },
-    shell: function (n, t) { this._P().items.push({ k: "shell", n: n.map(N), t: N(t) }); },
+    shell: function (n, t) { this._P().items.push({ k: "shell", n: n.map(N), t: N(t) }); },   // t = 0 (o sin t): LAMINA ; t > 0: placa extruida +-t/2
     quad3: function (p, t, v) {
       var P = [], k = p.length / 3; for (var i = 0; i < k; i++) P.push([N(p[3 * i]), N(p[3 * i + 1]), N(p[3 * i + 2])]);
       this._P().items.push({ k: "shell", P: P, t: N(t), V: v.map(N) });
@@ -395,10 +396,13 @@
     },
     barn: function (n1, n2, v1, v2) { var s = this.S(); this._P().items.push({ k: "bar", n: [N(n1), N(n2)], v: [N(v1), N(v2)], sec: s.sec, ori: s.ori }); },
     wire: function (x1, y1, z1, x2, y2, z2, col) { this.S().wires.push({ a: [N(x1), N(y1), N(z1)], b: [N(x2), N(y2), N(z2)], c: rgb(col) }); },
-    arrow: function (x, y, z, dx, dy, dz, F, col, label) {   // flecha con la PUNTA en (x,y,z); d = vector (direccion y largo en unidades del modelo)
-      this.S().arrows.push({ tip: [N(x), N(y), N(z)], d: [N(dx), N(dy), N(dz)], F: N(F), c: rgb(col), lab: "" + (label || "") });
+    arrow: function (x, y, z, dx, dy, dz, F, col, label, notext) {   // flecha con la PUNTA en (x,y,z); d = vector (direccion y largo en unidades del modelo)
+      this.S().arrows.push({ tip: [N(x), N(y), N(z)], d: [N(dx), N(dy), N(dz)], F: N(F), c: rgb(col), lab: "" + (label || ""), cp: notext ? 1 : 0 });
     },
     text: function (x, y, z, t, col) { this.S().texts.push({ p: [N(x), N(y), N(z)], t: "" + t, c: "" + (col || "") }); },
+    support: function (x, y, z, tipo, dz) {                // APOYO 3D con su simbolo: simple/pin = cono (w = 0) ; roller = cono + rodillo ; fixed = bloque empotrado ; dz = lado del suelo (-1 abajo)
+      this.S().sups.push({ p: [N(x), N(y), N(z)], k: ("" + (tipo || "pin")).toLowerCase(), s: N(dz) || -1 });
+    },
     dot: function (x, y, z, col, label) { this.S().dots.push({ p: [N(x), N(y), N(z)], c: rgb(col || "#d62728"), lab: "" + (label || "") }); },
     cnode: function (k, col) { var s = this.S(); s.dots.push({ n: N(k), c: rgb(col || "#d62728"), lab: "nudo de contacto " + N(k) }); },
     cp: function (x, y, z, nx, ny, nz, p) { this.S().cps.push({ p: [N(x), N(y), N(z)], n: nrm([N(nx), N(ny), N(nz)]), v: N(p) }); },
@@ -433,6 +437,7 @@
       s.wires.forEach(function (w) { grow(w.a); grow(w.b); });
       s.arrows.forEach(function (a) { grow(a.tip); grow(sub(a.tip, a.d)); });
       s.texts.forEach(function (t) { grow(t.p); }); s.dots.forEach(function (d) { if (d.p) grow(d.p); });
+      s.sups.forEach(function (sp) { grow(sp.p); });
       if (bb[0] > bb[1]) bb = [0, 1, 0, 1, 0, 1];
       var D = Math.sqrt(Math.pow(bb[1] - bb[0], 2) + Math.pow(bb[3] - bb[2], 2) + Math.pow(bb[5] - bb[4], 2)) || 1;
       s.D = D; var tol = D * 1e-6;
@@ -458,10 +463,13 @@
             });
           } else if (it.k === "shell") {
             var q = it.P || it.n.map(nd), m = q.length, Vs = it.V || (it.n ? it.n.map(nv) : null), id2 = it.n || null, t2 = it.t / 2;
+            if (!(it.t > 0)) {                         // LAMINA (shell = superficie media, sin espesor): una cara, color en ambas caras, aristas de la malla
+              F.push({ X: q, V: Vs, col: col, pi: pi, el: el, typ: m === 4 ? "lámina shell4" : "lámina tri3", nid: id2 }); return;
+            }
             var en2 = nrm(m === 4 ? crs(sub(q[2], q[0]), sub(q[3], q[1])) : crs(sub(q[1], q[0]), sub(q[2], q[0])));
             var nrmv = q.map(function (p, a) { if (id2 && nn[id2[a]]) { var v = nrm(nn[id2[a]]); return dot(v, en2) < 0 ? scl(v, -1) : v; } return en2; });
             var top = q.map(function (p, a) { return add(p, scl(nrmv[a], t2)); }), bot = q.map(function (p, a) { return sub(p, scl(nrmv[a], t2)); });
-            var typ = m === 4 ? "placa shell4" : "placa tri3";
+            var typ = m === 4 ? "placa extruida t" : "placa extruida t (tri)";
             F.push({ X: top, V: Vs, col: col, pi: pi, el: el, typ: typ, nid: id2, dd: 1 });
             F.push({ X: bot.slice().reverse(), V: Vs ? Vs.slice().reverse() : null, col: col, pi: pi, el: el, typ: typ, nid: id2 ? id2.slice().reverse() : null, dd: 1 });
             for (var a = 0; a < m; a++) {
@@ -478,6 +486,9 @@
         });
         P.n = el;
       });
+      s.elc = []; s.usedN = {}; var ecount = 0;
+      s.parts.forEach(function (P) { P.items.forEach(function (it) { if (!it.n || it.k === "bar") return; ecount++; var c = [0, 0, 0]; it.n.forEach(function (id) { c = add(c, nd(id)); s.usedN[id] = 1; }); s.elc.push({ p: scl(c, 1 / it.n.length), id: ecount }); }); });
+      s.X = X;
       // ocultar caras interiores compartidas (misma parte, mismos vertices)
       var cnt = {};
       F.forEach(function (fc) { if (fc.dd) { fc.key = fc.pi + "|" + fc.X.map(key).sort().join("|"); cnt[fc.key] = (cnt[fc.key] || 0) + 1; } });
@@ -502,6 +513,7 @@
       function vx(arr, p, n, t, row, c) { arr.push(p[0], p[1], p[2], n[0], n[1], n[2], t, row, c[0], c[1], c[2]); }
       var ek = {};
       function edge(a, b) { var k1 = key(a), k2 = key(b), kk = k1 < k2 ? k1 + "/" + k2 : k2 + "/" + k1; if (ek[kk]) return; ek[kk] = 1; E.push(a[0], a[1], a[2], 0, 0, 0, -1, 0, 0, 0, 0, b[0], b[1], b[2], 0, 0, 0, -1, 0, 0, 0, 0); }
+      var nsd = F.length < 600 ? 8 : (F.length < 2500 ? 4 : (F.length < 8000 ? 2 : 1));
       F.forEach(function (fc) {
         var P = s.parts[fc.pi], g = P.gk ? G[P.gk] : null, row = g ? Math.max(0, rows.indexOf(P.cmap.toLowerCase())) : 0, m = fc.X.length, a;
         var fnrm = nrm(m >= 4 ? crs(sub(fc.X[2], fc.X[0]), sub(fc.X[3], fc.X[1])) : crs(sub(fc.X[1], fc.X[0]), sub(fc.X[2], fc.X[0])));
@@ -509,6 +521,15 @@
         var ts = [], c = fc.col || [.6, .6, .6], tm = 0;
         for (a = 0; a < m; a++) { ts.push(g && fc.V && !fc.col ? (fc.V[a] - g.lo) / (g.hi - g.lo) : -1); tm += ts[a]; }
         if (flat && ts[0] >= -0.5) { tm /= m; for (a = 0; a < m; a++) ts[a] = tm; }
+        if (m === 4 && ts[0] >= -0.5 && !flat && nsd > 1 && !fc.sn) {   // cuadrilatero con campo: subdivision BILINEAL n x n (sin la diagonal del triangulo)
+          var X4 = fc.X, iu, iv;
+          var bl = function (u, v) { var w0 = (1 - u) * (1 - v), w1 = u * (1 - v), w2 = u * v, w3 = (1 - u) * v;
+            return [[w0 * X4[0][0] + w1 * X4[1][0] + w2 * X4[2][0] + w3 * X4[3][0], w0 * X4[0][1] + w1 * X4[1][1] + w2 * X4[2][1] + w3 * X4[3][1], w0 * X4[0][2] + w1 * X4[1][2] + w2 * X4[2][2] + w3 * X4[3][2]], w0 * ts[0] + w1 * ts[1] + w2 * ts[2] + w3 * ts[3]]; };
+          for (iu = 0; iu < nsd; iu++) for (iv = 0; iv < nsd; iv++) {
+            var A0 = bl(iu / nsd, iv / nsd), A1 = bl((iu + 1) / nsd, iv / nsd), A2 = bl((iu + 1) / nsd, (iv + 1) / nsd), A3 = bl(iu / nsd, (iv + 1) / nsd);
+            [A0, A1, A2, A0, A2, A3].forEach(function (q) { vx(T, q[0], fnrm, q[1], row, c); });
+          }
+        } else
         for (a = 1; a < m - 1; a++) {
           [0, a, a + 1].forEach(function (q) { vx(T, fc.X[q], fc.sn ? fc.sn[q] : fnrm, ts[q], row, c); });
         }
@@ -516,6 +537,15 @@
       });
       // decoracion: flechas, puntos (color solido, iluminados)
       s.hp = [];                                     // puntos con hover
+      s.sups.forEach(function (sp) {
+        var h = D * 0.028, r = h * 0.6, p = sp.p, base = [p[0], p[1], p[2] + sp.s * h], gc = [0.35, 0.55, 0.3], gr = [0.55, 0.57, 0.6];
+        if (sp.k === "fixed" || sp.k === "empotrado") { var q = h * 0.7; ML._boxSolid(T, [p[0] - q, p[1] - q, Math.min(p[2], p[2] + sp.s * h)], [p[0] + q, p[1] + q, Math.max(p[2], p[2] + sp.s * h)], gr); }
+        else {
+          ML._cyl(T, base, p, r, 0, 16, sp.k === "simple" ? gc : gr);    // cono con la punta en el nudo
+          if (sp.k === "roller" || sp.k === "rodillo") ML._sphere(T, [base[0], base[1], base[2] + sp.s * r * 0.5], r * 0.45, gr);
+        }
+        s.hp.push({ p: p, html: "<b>apoyo " + sp.k + "</b><br>(" + nf(p[0]) + ", " + nf(p[1]) + ", " + nf(p[2]) + ")" });
+      });
       s.arrows.forEach(function (ar) {
         ML._arrowGeom(T, ar, D);
         var lab = ar.lab ? ar.lab + " = " + nf(ar.F) : nf(ar.F);
@@ -581,6 +611,10 @@
       var neck = sub(ar.tip, scl(u, hl));
       this._cyl(T, tail, neck, r, r, 12, ar.c);
       this._cyl(T, neck, ar.tip, 2.4 * r, 0, 14, ar.c);
+    },
+    _boxSolid: function (T, a, b, c) {
+      var P = [[a[0], a[1], a[2]], [b[0], a[1], a[2]], [b[0], b[1], a[2]], [a[0], b[1], a[2]], [a[0], a[1], b[2]], [b[0], a[1], b[2]], [b[0], b[1], b[2]], [a[0], b[1], b[2]]];
+      HEXF.forEach(function (f) { var n = nrm(crs(sub(P[f[2]], P[f[0]]), sub(P[f[3]], P[f[1]]))); [0, 1, 2, 0, 2, 3].forEach(function (k) { var q = P[f[k]]; T.push(q[0], q[1], q[2], n[0], n[1], n[2], -1, 0, c[0], c[1], c[2]); }); });
     },
     _sphere: function (T, p, r, c) {
       var nu = 12, nv = 8, i, j;
@@ -689,6 +723,8 @@
         c.lineJoin = "round"; c.strokeStyle = dark() ? "rgba(20,18,14,0.85)" : "rgba(255,253,246,0.9)"; c.lineWidth = 3.5; c.strokeText(t.t, tx, ty);
         c.fillText(t.t, tx, ty);
       });
+      if (s.ne && s.elc) { c.font = "bold 10px Segoe UI"; c.textAlign = "center"; c.textBaseline = "middle"; s.elc.forEach(function (e) { var q = ML._scr(s, e.p), t = "" + e.id, w = c.measureText(t).width + 6; c.fillStyle = "rgba(255,255,255,0.88)"; c.fillRect(q[0] - w / 2, q[1] - 7, w, 14); c.strokeStyle = "#1f4fa2"; c.lineWidth = 0.8; c.strokeRect(q[0] - w / 2, q[1] - 7, w, 14); c.fillStyle = "#1f4fa2"; c.fillText(t, q[0], q[1]); }); }
+      if (s.nn && s.usedN) { c.font = "bold 10px Segoe UI"; c.textAlign = "left"; c.textBaseline = "bottom"; Object.keys(s.usedN).forEach(function (id) { var q = ML._scr(s, s.X[id - 1]); c.fillStyle = "#c0392b"; c.beginPath(); c.arc(q[0], q[1], 2.2, 0, 6.2832); c.fill(); c.lineJoin = "round"; c.lineWidth = 3; c.strokeStyle = "rgba(255,253,246,0.9)"; c.strokeText(id, q[0] + 3, q[1] - 2); c.fillText(id, q[0] + 3, q[1] - 2); }); }
       // triedro XYZ
       var ox = 34, oy = s.h - 40, L = 22, ax = [[1, 0, 0, "#d62728", "X"], [0, 1, 0, "#2ca02c", "Y"], [0, 0, 1, "#1f6feb", "Z"]];
       ax.forEach(function (a) { var v = [a[0], a[1], a[2]], px = ox + dot(s.bx, v) * L, py = oy - dot(s.by, v) * L;
