@@ -96,7 +96,7 @@
 #def cylinder3$(cx$; cy$; z0$; z1$; r$; t$) = 'GL3.cylinder('cx$', 'cy$', 'z0$', 'z1$', 'r$', 't$');
 #def cylinder3c$(cx$; cy$; z0$; z1$; r$; col$) = 'GL3.cylinder3c('cx$', 'cy$', 'z0$', 'z1$', 'r$', "col$");
 #def lighting$(on$) = 'GL3.lighting("on$");
-#def shading$(m$) = 'GL3.shading("m$");
+#def shading$(m$) = 'if(window.GL3)GL3.shading("m$");ML.shading("m$");
 #def render3$ = 'GL3.render3();
 "--- BOTONES paso a paso (stepper widget) ---
 #def steps$(titulo$) = '<script>window.ML||document.write("<scr"+"ipt src=https://calcpad.local/mlplot.js></scr"+"ipt>")</script><script>window.ML||document.write("<scr"+"ipt src=mlplot.js></scr"+"ipt>")</script><script>window.ML||document.write("<scr"+"ipt src=file:///C:/Users/j-b-j/AppData/Roaming/Calcpad/mlplot.js></scr"+"ipt>")</script><script>ML.steps("titulo$");
@@ -118,6 +118,8 @@
 #def body$(label$; cmap$; edge$) = 'ML.body("label$", "cmap$", "edge$");
 #def quad$(n1$; n2$; n3$; n4$) = 'ML.quad('n1$', 'n2$', 'n3$', 'n4$');
 #def meshplot$(scale$; vmin$; vmax$; field$; ghost$) = 'ML.meshplot('scale$', 'vmin$', 'vmax$', "field$", 'ghost$');
+"--- meshplot0 (sin deformar: factor 0 = geometria original, ESTADO DE EQUILIBRIO) ; meshplot con factor solo si se pide deformada ---
+#def meshplot0$(vmin$; vmax$; field$) = 'ML.meshplot(0, 'vmin$', 'vmax$', "field$", 0);
 "--- v3: flechas de presion de contacto (normal saliente del cuerpo cargado; p>0 compresion) ---
 #def cp$(x$; y$; nx$; ny$; p$) = 'ML.cp('x$', 'y$', 'nx$', 'ny$', 'p$');
 #def cpress$(len$; col$; label$) = 'ML.cpress('len$', "col$", "label$");
@@ -125,6 +127,8 @@
 #def spt$(x$; y$; z$) = 'ML.spt('x$', 'y$', 'z$');
 #def surf$(nx$; ny$; label$; cmap$) = 'ML.surf('nx$', 'ny$', "label$", "cmap$");
 #def view$(az$; el$) = 'ML.view('az$', 'el$');
+"--- shading (modo: interp, flat o faceted) y subdiv (n, opcional): llamarlos antes de surf ; interp = suave, n x n subceldas por celda, defecto 6 ---
+#def subdiv$(n$) = 'ML.subdiv('n$');
 "--- v3: animacion por paso (slider + play) = Manim ValueTracker ---
 #def anim$(label$) = 'ML.anim("label$");
 #def frame$(v$) = 'ML.frame('v$');
