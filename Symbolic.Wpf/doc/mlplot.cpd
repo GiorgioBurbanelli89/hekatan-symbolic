@@ -1,5 +1,5 @@
 #hide
-"mlplot.cpd v3 (2026-12-08) — API de graficas estilo MATLAB / Manim para Calcpad, SIN IMAGENES.
+"mlplot.cpd v3.1 (2026-12-08) — API de graficas estilo MATLAB / Manim para Calcpad, SIN IMAGENES.
 "Todo el dibujo (canvas/<>) vive en mlplot.js. Estas #def SOLO llaman a ML.* :
 "ningun .cpd del usuario escribe '<> , solo: #include mlplot.cpd ; calcular ; graficar.
 "Nombres = funciones de MATLAB (y de Manim donde ayuda, ver API.md). Color = ULTIMO argumento, pelado (red, #0000cc, royalblue).
@@ -133,4 +133,44 @@
 #def anim$(label$) = 'ML.anim("label$");
 #def frame$(v$) = 'ML.frame('v$');
 #def endanim$ = 'ML.endanim();
+"--- v3.1: MODELO 3D FEM con WebGL (FE3 en glplot.js): SOLIDOS, PLACAS con espesor, BARRAS con seccion ; flujo: model3 ... endfig (se dibuja solo) ---
+"color interpolado por pixel, barra continua, orbita (arrastrar), zoom (rueda), mover (der. o Mayus), doble clic = encuadrar, hover: parte, elemento, nudo, valor
+#def model3$(id$; w$; h$) = '<script>window.FE3||document.write("<scr"+"ipt src=https://calcpad.local/glplot.js></scr"+"ipt>")</script><script>window.FE3||document.write("<scr"+"ipt src=glplot.js></scr"+"ipt>")</script><script>window.FE3||document.write("<scr"+"ipt src=file:///C:/Users/j-b-j/AppData/Roaming/Calcpad/glplot.js></scr"+"ipt>")</script><script>FE3.figure("id$", 'w$', 'h$');
+#def title3$(s$) = 'FE3.title("s$");
+#def part3$(label$; cmap$; field$) = 'FE3.part("label$", "cmap$", "field$");
+#def mesh3$(factor$; vmin$; vmax$) = 'FE3.mesh('factor$', 'vmin$', 'vmax$');
+#def deform3$(factor$) = 'FE3.deform('factor$');
+#def caxis3$(vmin$; vmax$) = 'FE3.caxis('vmin$', 'vmax$');
+#def shade3$(m$) = 'FE3.shading("m$");
+#def edges3$(on$) = 'FE3.edgesOn('on$');
+"--- malla por nudos (el .cpd hace el #for): node3 (x;y;z;v) o node3u (con ux;uy;uz) ; luego hex, shell, tri, barn con los numeros de nudo ---
+#def node3$(x$; y$; z$; v$) = 'FE3.node('x$', 'y$', 'z$', 'v$');
+#def node3u$(x$; y$; z$; ux$; uy$; uz$; v$) = 'FE3.node('x$', 'y$', 'z$', 'v$', 'ux$', 'uy$', 'uz$');
+#def hex$(n1$; n2$; n3$; n4$; n5$; n6$; n7$; n8$) = 'FE3.hex(['n1$', 'n2$', 'n3$', 'n4$', 'n5$', 'n6$', 'n7$', 'n8$']);
+#def shell$(n1$; n2$; n3$; n4$; t$) = 'FE3.shell(['n1$', 'n2$', 'n3$', 'n4$'], 't$');
+#def tri$(n1$; n2$; n3$; t$) = 'FE3.shell(['n1$', 'n2$', 'n3$'], 't$');
+#def barn$(n1$; n2$; v1$; v2$) = 'FE3.barn('n1$', 'n2$', 'v1$', 'v2$');
+#def cnode3$(k$; col$) = 'FE3.cnode('k$', "col$");
+"--- elementos directos por coordenadas (sin nudos) ---
+#def hex8$(x1$; y1$; z1$; x2$; y2$; z2$; x3$; y3$; z3$; x4$; y4$; z4$; x5$; y5$; z5$; x6$; y6$; z6$; x7$; y7$; z7$; x8$; y8$; z8$; v1$; v2$; v3$; v4$; v5$; v6$; v7$; v8$) = 'FE3.hex8(['x1$', 'y1$', 'z1$', 'x2$', 'y2$', 'z2$', 'x3$', 'y3$', 'z3$', 'x4$', 'y4$', 'z4$', 'x5$', 'y5$', 'z5$', 'x6$', 'y6$', 'z6$', 'x7$', 'y7$', 'z7$', 'x8$', 'y8$', 'z8$'], ['v1$', 'v2$', 'v3$', 'v4$', 'v5$', 'v6$', 'v7$', 'v8$']);
+#def solid8$(x1$; y1$; z1$; x2$; y2$; z2$; x3$; y3$; z3$; x4$; y4$; z4$; x5$; y5$; z5$; x6$; y6$; z6$; x7$; y7$; z7$; x8$; y8$; z8$; v1$; v2$; v3$; v4$; v5$; v6$; v7$; v8$) = 'FE3.hex8(['x1$', 'y1$', 'z1$', 'x2$', 'y2$', 'z2$', 'x3$', 'y3$', 'z3$', 'x4$', 'y4$', 'z4$', 'x5$', 'y5$', 'z5$', 'x6$', 'y6$', 'z6$', 'x7$', 'y7$', 'z7$', 'x8$', 'y8$', 'z8$'], ['v1$', 'v2$', 'v3$', 'v4$', 'v5$', 'v6$', 'v7$', 'v8$']);
+#def box$(x0$; y0$; z0$; x1$; y1$; z1$; v$) = 'FE3.box('x0$', 'y0$', 'z0$', 'x1$', 'y1$', 'z1$', 'v$');
+#def boxc$(x0$; y0$; z0$; x1$; y1$; z1$; col$) = 'FE3.box('x0$', 'y0$', 'z0$', 'x1$', 'y1$', 'z1$', "col$");
+#def quad3$(x1$; y1$; z1$; x2$; y2$; z2$; x3$; y3$; z3$; x4$; y4$; z4$; t$; v1$; v2$; v3$; v4$) = 'FE3.quad3(['x1$', 'y1$', 'z1$', 'x2$', 'y2$', 'z2$', 'x3$', 'y3$', 'z3$', 'x4$', 'y4$', 'z4$'], 't$', ['v1$', 'v2$', 'v3$', 'v4$']);
+#def shell4$(x1$; y1$; z1$; x2$; y2$; z2$; x3$; y3$; z3$; x4$; y4$; z4$; t$; v1$; v2$; v3$; v4$) = 'FE3.quad3(['x1$', 'y1$', 'z1$', 'x2$', 'y2$', 'z2$', 'x3$', 'y3$', 'z3$', 'x4$', 'y4$', 'z4$'], 't$', ['v1$', 'v2$', 'v3$', 'v4$']);
+#def tri3s$(x1$; y1$; z1$; x2$; y2$; z2$; x3$; y3$; z3$; t$; v1$; v2$; v3$) = 'FE3.quad3(['x1$', 'y1$', 'z1$', 'x2$', 'y2$', 'z2$', 'x3$', 'y3$', 'z3$'], 't$', ['v1$', 'v2$', 'v3$']);
+"--- barras: seccion (rect b h | circ d 0 | I b h) y vector local de la altura h ; antes de bar o bar3 ---
+#def section$(type$; b$; h$) = 'FE3.section("type$", 'b$', 'h$');
+#def sectionI$(b$; h$; tf$; tw$) = 'FE3.section("I", 'b$', 'h$', 'tf$', 'tw$');
+#def orient$(vx$; vy$; vz$) = 'FE3.orient('vx$', 'vy$', 'vz$');
+#def bar3$(x1$; y1$; z1$; x2$; y2$; z2$; v1$; v2$) = 'FE3.bar('x1$', 'y1$', 'z1$', 'x2$', 'y2$', 'z2$', 'v1$', 'v2$');
+#def frame3$(x1$; y1$; z1$; x2$; y2$; z2$; v1$; v2$) = 'FE3.bar('x1$', 'y1$', 'z1$', 'x2$', 'y2$', 'z2$', 'v1$', 'v2$');
+#def wire$(x1$; y1$; z1$; x2$; y2$; z2$; col$) = 'FE3.wire('x1$', 'y1$', 'z1$', 'x2$', 'y2$', 'z2$', "col$");
+"--- cargas: arrow3 = flecha con la PUNTA en (x;y;z), vector d (largo en unidades del modelo), F = valor del rotulo ---
+#def arrow3$(x$; y$; z$; dx$; dy$; dz$; F$; col$; label$) = 'FE3.arrow('x$', 'y$', 'z$', 'dx$', 'dy$', 'dz$', 'F$', "col$", "label$");
+#def text3$(x$; y$; z$; s$; col$) = 'FE3.text('x$', 'y$', 'z$', "s$", "col$");
+#def dot3$(x$; y$; z$; col$) = 'FE3.dot('x$', 'y$', 'z$', "col$");
+"--- presion sobre una cara: cp3 (punto; normal saliente del cuerpo cargado; p mayor que 0 = compresion) y luego cpress3 (largo maximo; color; nombre) ---
+#def cp3$(x$; y$; z$; nx$; ny$; nz$; p$) = 'FE3.cp('x$', 'y$', 'z$', 'nx$', 'ny$', 'nz$', 'p$');
+#def cpress3$(len$; col$; label$) = 'FE3.cpress('len$', "col$", "label$");
 #show
