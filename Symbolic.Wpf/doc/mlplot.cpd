@@ -143,14 +143,18 @@
 #def caxis3$(vmin$; vmax$) = 'FE3.caxis('vmin$', 'vmax$');
 #def shade3$(m$) = 'FE3.shading("m$");
 #def edges3$(on$) = 'FE3.edgesOn('on$');
-"--- malla por nudos (el .cpd hace el #for): node3 (x;y;z;v) o node3u (con ux;uy;uz) ; luego hex, shell, tri, barn con los numeros de nudo ---
+"--- malla por nudos (el .cpd hace el #for): node3 (x;y;z;v) o node3u (con ux;uy;uz) ; luego hex (solido), shell o tri (LAMINA sin espesor), shellx o trix (placa EXTRUIDA con t), barn con los numeros de nudo ---
 #def node3$(x$; y$; z$; v$) = 'FE3.node('x$', 'y$', 'z$', 'v$');
 #def node3u$(x$; y$; z$; ux$; uy$; uz$; v$) = 'FE3.node('x$', 'y$', 'z$', 'v$', 'ux$', 'uy$', 'uz$');
 #def hex$(n1$; n2$; n3$; n4$; n5$; n6$; n7$; n8$) = 'FE3.hex(['n1$', 'n2$', 'n3$', 'n4$', 'n5$', 'n6$', 'n7$', 'n8$']);
-#def shell$(n1$; n2$; n3$; n4$; t$) = 'FE3.shell(['n1$', 'n2$', 'n3$', 'n4$'], 't$');
-#def tri$(n1$; n2$; n3$; t$) = 'FE3.shell(['n1$', 'n2$', 'n3$'], 't$');
+#def shell$(n1$; n2$; n3$; n4$) = 'FE3.shell(['n1$', 'n2$', 'n3$', 'n4$'], 0);
+#def shellx$(n1$; n2$; n3$; n4$; t$) = 'FE3.shell(['n1$', 'n2$', 'n3$', 'n4$'], 't$');
+#def tri$(n1$; n2$; n3$) = 'FE3.shell(['n1$', 'n2$', 'n3$'], 0);
+#def trix$(n1$; n2$; n3$; t$) = 'FE3.shell(['n1$', 'n2$', 'n3$'], 't$');
 #def barn$(n1$; n2$; v1$; v2$) = 'FE3.barn('n1$', 'n2$', 'v1$', 'v2$');
 #def cnode3$(k$; col$) = 'FE3.cnode('k$', "col$");
+"apoyo 3D con su simbolo (simple o pin = cono con la punta en el nudo, roller, fixed) ; dz = lado del suelo (-1 abajo)
+#def support3$(x$; y$; z$; tipo$; dz$) = 'FE3.support('x$', 'y$', 'z$', "tipo$", 'dz$');
 "--- elementos directos por coordenadas (sin nudos) ---
 #def hex8$(x1$; y1$; z1$; x2$; y2$; z2$; x3$; y3$; z3$; x4$; y4$; z4$; x5$; y5$; z5$; x6$; y6$; z6$; x7$; y7$; z7$; x8$; y8$; z8$; v1$; v2$; v3$; v4$; v5$; v6$; v7$; v8$) = 'FE3.hex8(['x1$', 'y1$', 'z1$', 'x2$', 'y2$', 'z2$', 'x3$', 'y3$', 'z3$', 'x4$', 'y4$', 'z4$', 'x5$', 'y5$', 'z5$', 'x6$', 'y6$', 'z6$', 'x7$', 'y7$', 'z7$', 'x8$', 'y8$', 'z8$'], ['v1$', 'v2$', 'v3$', 'v4$', 'v5$', 'v6$', 'v7$', 'v8$']);
 #def solid8$(x1$; y1$; z1$; x2$; y2$; z2$; x3$; y3$; z3$; x4$; y4$; z4$; x5$; y5$; z5$; x6$; y6$; z6$; x7$; y7$; z7$; x8$; y8$; z8$; v1$; v2$; v3$; v4$; v5$; v6$; v7$; v8$) = 'FE3.hex8(['x1$', 'y1$', 'z1$', 'x2$', 'y2$', 'z2$', 'x3$', 'y3$', 'z3$', 'x4$', 'y4$', 'z4$', 'x5$', 'y5$', 'z5$', 'x6$', 'y6$', 'z6$', 'x7$', 'y7$', 'z7$', 'x8$', 'y8$', 'z8$'], ['v1$', 'v2$', 'v3$', 'v4$', 'v5$', 'v6$', 'v7$', 'v8$']);
@@ -169,8 +173,21 @@
 "--- cargas: arrow3 = flecha con la PUNTA en (x;y;z), vector d (largo en unidades del modelo), F = valor del rotulo ---
 #def arrow3$(x$; y$; z$; dx$; dy$; dz$; F$; col$; label$) = 'FE3.arrow('x$', 'y$', 'z$', 'dx$', 'dy$', 'dz$', 'F$', "col$", "label$");
 #def text3$(x$; y$; z$; s$; col$) = 'FE3.text('x$', 'y$', 'z$', "s$", "col$");
+"load3 = flecha de carga SIN rotulo (el valor sale en el hover), para cargas repartidas ; nums3 (nudos 1 o 0; elementos 1 o 0) = numeros en 3D
+#def load3$(x$; y$; z$; dx$; dy$; dz$; F$; col$; label$) = 'FE3.arrow('x$', 'y$', 'z$', 'dx$', 'dy$', 'dz$', 'F$', "col$", "label$", 1);
+#def nums3$(nn$; ne$) = 'FE3.nums('nn$', 'ne$');
 #def dot3$(x$; y$; z$; col$) = 'FE3.dot('x$', 'y$', 'z$', "col$");
 "--- presion sobre una cara: cp3 (punto; normal saliente del cuerpo cargado; p mayor que 0 = compresion) y luego cpress3 (largo maximo; color; nombre) ---
 #def cp3$(x$; y$; z$; nx$; ny$; nz$; p$) = 'FE3.cp('x$', 'y$', 'z$', 'nx$', 'ny$', 'nz$', 'p$');
 #def cpress3$(len$; col$; label$) = 'FE3.cpress('len$', "col$", "label$");
+"--- v3.1: MALLA NUMERADA 2D (como Rectangular Slab FEA) y mapas SOBRE la malla ; node, body, quad como siempre y luego: ---
+"mesh2d (nudos 1 o 0; elementos 1 o 0) = malla sin campo con numeros ; meshnum (igual) = numeros encima de un mapa meshplot0
+#def mesh2d$(nn$; ne$) = 'ML.mesh2d('nn$', 'ne$');
+#def meshnum$(nn$; ne$) = 'ML.meshnum('nn$', 'ne$');
+"apoyo con su simbolo: tipo pin, roller, fixed o simple (placa w = 0) ; ang = lado del suelo en grados (270 abajo, 90 arriba, 180 izquierda, 0 derecha)
+#def support$(x$; y$; tipo$; ang$) = 'ML.support('x$', 'y$', "tipo$", 'ang$');
+"cota entre dos puntos, desplazada off px a la izquierda del sentido 1 a 2 ; carga de area en planta ; ejes X Y
+#def dim$(x1$; y1$; x2$; y2$; off$; label$) = 'ML.dim('x1$', 'y1$', 'x2$', 'y2$', 'off$', "label$");
+#def areaload$(x0$; y0$; x1$; y1$; label$) = 'ML.areaload('x0$', 'y0$', 'x1$', 'y1$', "label$");
+#def triad$(x$; y$; L$) = 'ML.triad('x$', 'y$', 'L$');
 #show
