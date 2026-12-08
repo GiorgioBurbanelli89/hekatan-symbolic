@@ -72,17 +72,24 @@ window._c=window._c||function(l,d){return window.HK_DARK?d:l};
       for (i = 0; i <= ndx; i++) {
         var xv = s.xmin + i * (s.xmax - s.xmin) / ndx, px = this.X(xv);
         ctx.strokeStyle = _c("rgba(0,0,0,0.06)","rgba(255,255,255,0.08)"); ctx.beginPath(); ctx.moveTo(px, this.Y(s.ymax)); ctx.lineTo(px, this.Y(s.ymin)); ctx.stroke();
-        ctx.fillStyle = _c("#555","#c9c0ad"); ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText(this._fmt(xv), px, this.Y(s.ymin) + 4);
+        ctx.fillStyle = _c("#555","#c9c0ad"); ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText(this._fmt(xv, (s.xmax - s.xmin) / ndx), px, this.Y(s.ymin) + 4);
       }
       for (i = 0; i <= ndy; i++) {
         var yv = s.ymin + i * (s.ymax - s.ymin) / ndy, py = this.Y(yv);
         ctx.strokeStyle = _c("rgba(0,0,0,0.06)","rgba(255,255,255,0.08)"); ctx.beginPath(); ctx.moveTo(this.X(s.xmin), py); ctx.lineTo(this.X(s.xmax), py); ctx.stroke();
-        ctx.fillStyle = _c("#555","#c9c0ad"); ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(this._fmt(yv), this.X(s.xmin) - 5, py);
+        ctx.fillStyle = _c("#555","#c9c0ad"); ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(this._fmt(yv, (s.ymax - s.ymin) / ndy), this.X(s.xmin) - 5, py);
       }
       ctx.strokeStyle = _c("#888","#8a8272"); ctx.lineWidth = 1;
       ctx.strokeRect(this.X(s.xmin), this.Y(s.ymax), this.X(s.xmax) - this.X(s.xmin), this.Y(s.ymin) - this.Y(s.ymax));
     },
-    _fmt: function (v) { return Math.abs(v) < 1e-9 ? "0" : (v === Math.round(v) ? v.toFixed(0) : v.toFixed(1)); },
+    _fmt: function (v, step) {                   // rotulo de tick: decimales segun el paso (0.0043 -> 0.0043, 0.25 -> 0.25), exponencial si es muy grande o muy chico
+      step = Math.abs(step || 0); var a = Math.abs(v);
+      if (!step) return a < 1e-9 ? "0" : (v === Math.round(v) ? v.toFixed(0) : parseFloat(v.toPrecision(4)).toString());
+      if (a < step * 1e-6) return "0";
+      if (Math.max(a, step) >= 1e6 || step < 1e-4) return v.toExponential(Math.max(1, Math.min(4, Math.ceil(Math.log10(a / step + 1e-12)))));
+      var d = 0; while (d < 10 && Math.abs(Math.round(step * Math.pow(10, d)) / Math.pow(10, d) - step) > 0.01 * step) d++;
+      return v.toFixed(d);
+    },
     _nf: function (v) { var a = Math.abs(v); if (a < 1e-12) return "0"; if (a >= 1e4 || a < 1e-3) return v.toExponential(2); if (a < 1) return parseFloat(v.toPrecision(3)).toString(); return v.toFixed(2); },
     iX: function (px) { var s = this.S(), v = s.bx0 + (px - s.mL) / s.scx; return s.xlog ? Math.pow(10, v) : v; },   // pixel -> dato
     iY: function (py) { var s = this.S(), v = s.by0 + (s.h - s.mB - py) / s.scy; return s.ylog ? Math.pow(10, v) : v; },
