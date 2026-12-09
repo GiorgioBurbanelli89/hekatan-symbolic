@@ -20,7 +20,7 @@
 "  #equ
 "
 "--- ENVOLTORIO (unica parte con <> ; carga mlplot.js y abre el <script>) ---
-#def figure$(id$; w$; h$) = '<script>window.ML||document.write("<scr"+"ipt src=https://calcpad.local/mlplot.js></scr"+"ipt>")</script><script>window.ML||document.write("<scr"+"ipt src=mlplot.js></scr"+"ipt>")</script><script>window.ML||document.write("<scr"+"ipt src=file:///C:/Users/j-b-j/AppData/Roaming/Calcpad/mlplot.js></scr"+"ipt>")</script><script>ML.figure("id$", 'w$', 'h$');
+#def figure$(id$; w$; h$) = '<script>window.ML||document.write("<scr"+"ipt src=https://calcpad.local/mlplot.js></scr"+"ipt>")</script><script>window.ML||document.write("<scr"+"ipt src=mlplot.js></scr"+"ipt>")</script><script>window.ML||document.write("<scr"+"ipt src=./mlplot.js></scr"+"ipt>")</script><script>ML.figure("id$", 'w$', 'h$');
 #def endfig$ = '</script>
 "--- EJES ---
 #def axis$(x0$; x1$; y0$; y1$) = 'ML.axis('x0$', 'x1$', 'y0$', 'y1$');
@@ -71,7 +71,7 @@
 #def colormap$(name$) = 'ML.colormap("name$");
 #def caxis$(vmin$; vmax$) = 'ML.caxis('vmin$', 'vmax$');
 "--- 3D (surf / mesh / fill3) ; flujo: figure$ view3$ axis3$ fill3$... render3$ colorbar$ endfig$ ---
-#def figure3$(id$; w$; h$) = '<script>window.GL3||document.write("<scr"+"ipt src=https://calcpad.local/glplot.js></scr"+"ipt>")</script><script>window.GL3||document.write("<scr"+"ipt src=glplot.js></scr"+"ipt>")</script><script>window.GL3||document.write("<scr"+"ipt src=file:///C:/Users/j-b-j/AppData/Roaming/Calcpad/glplot.js></scr"+"ipt>")</script><script>GL3.figure3("id$", 'w$', 'h$');
+#def figure3$(id$; w$; h$) = '<script>window.GL3||document.write("<scr"+"ipt src=https://calcpad.local/glplot.js></scr"+"ipt>")</script><script>window.GL3||document.write("<scr"+"ipt src=glplot.js></scr"+"ipt>")</script><script>window.GL3||document.write("<scr"+"ipt src=./glplot.js></scr"+"ipt>")</script><script>GL3.figure3("id$", 'w$', 'h$');
 #def line3$(x1$; y1$; z1$; x2$; y2$; z2$; col$) = 'GL3.line3('x1$', 'y1$', 'z1$', 'x2$', 'y2$', 'z2$', "col$");
 #def tick3$(x$; y$; z$; v$) = 'GL3.tick3('x$', 'y$', 'z$', 'v$');
 #def label3$(x$; y$; z$; s$) = 'GL3.tick3('x$', 'y$', 'z$', "s$");
@@ -99,7 +99,7 @@
 #def shading$(m$) = 'if(window.GL3)GL3.shading("m$");ML.shading("m$");
 #def render3$ = 'GL3.render3();
 "--- BOTONES paso a paso (stepper widget) ---
-#def steps$(titulo$) = '<script>window.ML||document.write("<scr"+"ipt src=https://calcpad.local/mlplot.js></scr"+"ipt>")</script><script>window.ML||document.write("<scr"+"ipt src=mlplot.js></scr"+"ipt>")</script><script>window.ML||document.write("<scr"+"ipt src=file:///C:/Users/j-b-j/AppData/Roaming/Calcpad/mlplot.js></scr"+"ipt>")</script><script>ML.steps("titulo$");
+#def steps$(titulo$) = '<script>window.ML||document.write("<scr"+"ipt src=https://calcpad.local/mlplot.js></scr"+"ipt>")</script><script>window.ML||document.write("<scr"+"ipt src=mlplot.js></scr"+"ipt>")</script><script>window.ML||document.write("<scr"+"ipt src=./mlplot.js></scr"+"ipt>")</script><script>ML.steps("titulo$");
 #def step$(t$; html$) = 'ML.step("t$", "html$");
 #def endsteps$ = 'ML.endsteps();</script>
 "--- mlplot2: relleno suave, isolineas, hover continuo, bandas SAFE ; usar DESPUES de los datapoint de los nx*ny nudos (fila a fila, x rapido) ---
@@ -135,11 +135,13 @@
 #def endanim$ = 'ML.endanim();
 "--- v3.1: MODELO 3D FEM con WebGL (FE3 en glplot.js): SOLIDOS, PLACAS con espesor, BARRAS con seccion ; flujo: model3 ... endfig (se dibuja solo) ---
 "color interpolado por pixel, barra continua, orbita (arrastrar), zoom (rueda), mover (der. o Mayus), doble clic = encuadrar, hover: parte, elemento, nudo, valor
-#def model3$(id$; w$; h$) = '<script>window.FE3||document.write("<scr"+"ipt src=https://calcpad.local/glplot.js></scr"+"ipt>")</script><script>window.FE3||document.write("<scr"+"ipt src=glplot.js></scr"+"ipt>")</script><script>window.FE3||document.write("<scr"+"ipt src=file:///C:/Users/j-b-j/AppData/Roaming/Calcpad/glplot.js></scr"+"ipt>")</script><script>FE3.figure("id$", 'w$', 'h$');
+#def model3$(id$; w$; h$) = '<script>window.FE3||document.write("<scr"+"ipt src=https://calcpad.local/glplot.js></scr"+"ipt>")</script><script>window.FE3||document.write("<scr"+"ipt src=glplot.js></scr"+"ipt>")</script><script>window.FE3||document.write("<scr"+"ipt src=./glplot.js></scr"+"ipt>")</script><script>FE3.figure("id$", 'w$', 'h$');
 #def title3$(s$) = 'FE3.title("s$");
 #def part3$(label$; cmap$; field$) = 'FE3.part("label$", "cmap$", "field$");
 #def mesh3$(factor$; vmin$; vmax$) = 'FE3.mesh('factor$', 'vmin$', 'vmax$');
 #def deform3$(factor$) = 'FE3.deform('factor$');
+"deform3 (-1) = factor automatico (la mayor u = 15 % del modelo, sale en el titulo: deformada xN) ; es lo que pasa si no se llama ; ghost3 (1 o 0) = malla sin deformar en gris tenue
+#def ghost3$(on$) = 'FE3.ghost('on$');
 #def caxis3$(vmin$; vmax$) = 'FE3.caxis('vmin$', 'vmax$');
 #def shade3$(m$) = 'FE3.shading("m$");
 #def edges3$(on$) = 'FE3.edgesOn('on$');
@@ -190,4 +192,21 @@
 #def dim$(x1$; y1$; x2$; y2$; off$; label$) = 'ML.dim('x1$', 'y1$', 'x2$', 'y2$', 'off$', "label$");
 #def areaload$(x0$; y0$; x1$; y1$; label$) = 'ML.areaload('x0$', 'y0$', 'x1$', 'y1$', "label$");
 #def triad$(x$; y$; L$) = 'ML.triad('x$', 'y$', 'L$');
+"--- Mapa de color: defecto abaqus (Rainbow de Abaqus, 12 bandas, promediado nodal). Opciones = barra de Calcpad VM (Palette, Shadows, Smooth). PlotPalette (0 None, 1 Gray, 2 Rainbow, 3 Terrain, 4 Violet to Yellow, 5 Green to Yellow, 6 Blues, 7 Blue to Yellow, 8 Blue to Red, 9 Purple to Yellow, 10 Abaqus), PlotLightDir (0 North ... 7 NorthWest), PlotSmooth, PlotShadows; número o variable de la hoja, usar bajo #val. Defecto: Abaqus, North, bandas, sombras auto (sin relieve en Abaqus, con relieve en las de Calcpad) ---
+#def plotpalette$(p$) = '<script>(function(o){o.palette='p$';if(window.CalcpadMap)CalcpadMap.setOptions(o)})(window.CPM_OPTS=window.CPM_OPTS||{})</script>
+#def plotlightdir$(d$) = '<script>(function(o){o.light='d$';if(window.CalcpadMap)CalcpadMap.setOptions(o)})(window.CPM_OPTS=window.CPM_OPTS||{})</script>
+#def plotsmooth$(s$) = '<script>(function(o){o.smooth='s$';if(window.CalcpadMap)CalcpadMap.setOptions(o)})(window.CPM_OPTS=window.CPM_OPTS||{})</script>
+#def plotshadows$(s$) = '<script>(function(o){o.shadows='s$';if(window.CalcpadMap)CalcpadMap.setOptions(o)})(window.CPM_OPTS=window.CPM_OPTS||{})</script>
+#def plotmap$(p$; s$; h$; d$) = '<script>(function(o){o.palette='p$';o.smooth='s$';o.shadows='h$';o.light='d$';if(window.CalcpadMap)CalcpadMap.setOptions(o)})(window.CPM_OPTS=window.CPM_OPTS||{})</script>
+"--- Campo POR ELEMENTO (v3.4): valores en los puntos de Gauss 2×2 (orden (−,−),(+,−),(+,+),(−,+)) o 3×3, o nodales del elemento sin promediar. fieldmode$(elem|avg) / fieldmode3$(elem|avg) ---
+#def quadg$(n1$; n2$; n3$; n4$; g1$; g2$; g3$; g4$) = 'ML.quadg('n1$', 'n2$', 'n3$', 'n4$', 'g1$', 'g2$', 'g3$', 'g4$');
+#def quadg9$(n1$; n2$; n3$; n4$; g1$; g2$; g3$; g4$; g5$; g6$; g7$; g8$; g9$) = 'ML.quadg('n1$', 'n2$', 'n3$', 'n4$', 'g1$', 'g2$', 'g3$', 'g4$', 'g5$', 'g6$', 'g7$', 'g8$', 'g9$');
+#def quade$(n1$; n2$; n3$; n4$; v1$; v2$; v3$; v4$) = 'ML.quade('n1$', 'n2$', 'n3$', 'n4$', 'v1$', 'v2$', 'v3$', 'v4$');
+#def fieldmode$(m$) = 'ML.fieldmode("m$");
+#def shellg$(n1$; n2$; n3$; n4$; g1$; g2$; g3$; g4$) = 'FE3.shellg(['n1$', 'n2$', 'n3$', 'n4$'], ['g1$', 'g2$', 'g3$', 'g4$']);
+#def shellg9$(n1$; n2$; n3$; n4$; g1$; g2$; g3$; g4$; g5$; g6$; g7$; g8$; g9$) = 'FE3.shellg(['n1$', 'n2$', 'n3$', 'n4$'], ['g1$', 'g2$', 'g3$', 'g4$', 'g5$', 'g6$', 'g7$', 'g8$', 'g9$']);
+#def shelle$(n1$; n2$; n3$; n4$; v1$; v2$; v3$; v4$) = 'FE3.shelle(['n1$', 'n2$', 'n3$', 'n4$'], ['v1$', 'v2$', 'v3$', 'v4$']);
+#def fieldmode3$(m$) = 'FE3.fieldmode("m$");
+#def quadg16$(n1$; n2$; n3$; n4$; g1$; g2$; g3$; g4$; g5$; g6$; g7$; g8$; g9$; g10$; g11$; g12$; g13$; g14$; g15$; g16$) = 'ML.quadg('n1$', 'n2$', 'n3$', 'n4$', 'g1$', 'g2$', 'g3$', 'g4$', 'g5$', 'g6$', 'g7$', 'g8$', 'g9$', 'g10$', 'g11$', 'g12$', 'g13$', 'g14$', 'g15$', 'g16$');
+#def shellg16$(n1$; n2$; n3$; n4$; g1$; g2$; g3$; g4$; g5$; g6$; g7$; g8$; g9$; g10$; g11$; g12$; g13$; g14$; g15$; g16$) = 'FE3.shellg(['n1$', 'n2$', 'n3$', 'n4$'], ['g1$', 'g2$', 'g3$', 'g4$', 'g5$', 'g6$', 'g7$', 'g8$', 'g9$', 'g10$', 'g11$', 'g12$', 'g13$', 'g14$', 'g15$', 'g16$']);
 #show
