@@ -475,8 +475,10 @@
     },
     fill3: function (p, t1, t2, t3, t4) {        // guarda el ESCALAR t por vertice (el shader hace jet suave O bandas ETABS)
       if (t2 === undefined) { t2 = t1; t3 = t1; t4 = t1; }
-      var tt = [t1, t2, t3, t4], idx = [0, 1, 2, 0, 2, 3], i, k, t, V = this.st.verts;
-      for (i = 0; i < 6; i++) { k = idx[i]; t = tt[k]; V.push(p[3 * k], p[3 * k + 1], p[3 * k + 2], t, t, t); }
+      var tt = [t1, t2, t3, t4], V = this.st.verts, n = (t1 === t2 && t2 === t3 && t3 === t4) ? 1 : 8, iu, iv;   // v3.5: Q4 BILINEAL en subrejilla n×n (isolineas curvas)
+      function bl(u, v) { var w = [(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v], o = [0, 0, 0, 0]; for (var q = 0; q < 4; q++) { o[0] += w[q] * p[3 * q]; o[1] += w[q] * p[3 * q + 1]; o[2] += w[q] * p[3 * q + 2]; o[3] += w[q] * tt[q]; } return o; }
+      for (iu = 0; iu < n; iu++) for (iv = 0; iv < n; iv++) { var A = bl(iu / n, iv / n), B = bl((iu + 1) / n, iv / n), C = bl((iu + 1) / n, (iv + 1) / n), D = bl(iu / n, (iv + 1) / n);
+        [A, B, C, A, C, D].forEach(function (q) { V.push(q[0], q[1], q[2], q[3], q[3], q[3]); }); }
     },
     fill3c: function (p, col) {                   // cara cuadrilatera de COLOR SOLIDO (= patch 'FaceColor' de MATLAB)
       var c = this.hex(col), idx = [0, 1, 2, 0, 2, 3], i, k, V = this.st.cverts;
@@ -926,7 +928,7 @@
       function vx(arr, p, n, t, row, c) { arr.push(p[0], p[1], p[2], n[0], n[1], n[2], t, row, c[0], c[1], c[2]); }
       var ek = {};
       function edge(a, b) { var k1 = key(a), k2 = key(b), kk = k1 < k2 ? k1 + "/" + k2 : k2 + "/" + k1; if (ek[kk]) return; ek[kk] = 1; E.push(a[0], a[1], a[2], 0, 0, 0, -1, 0, 0, 0, 0, b[0], b[1], b[2], 0, 0, 0, -1, 0, 0, 0, 0); }
-      var nsd = F.length < 600 ? 8 : (F.length < 2500 ? 4 : (F.length < 8000 ? 2 : 1));
+      var nsd = F.length < 60 ? 24 : (F.length < 240 ? 16 : (F.length < 600 ? 10 : (F.length < 2500 ? 4 : (F.length < 8000 ? 2 : 1))));   // v3.5: malla chica -> subdivision fina (bilineal del Q4: isolineas curvas)
       var NN = {};                                   // v3.3: normal NODAL de las laminas (suma de normales de cara por posicion): superficie suave, no facetada
       F.forEach(function (fc) { if (!/^l.mina/.test(fc.typ || "")) return; var m0 = fc.X.length;
         var fn = nrm(m0 >= 4 ? crs(sub(fc.X[2], fc.X[0]), sub(fc.X[3], fc.X[1])) : crs(sub(fc.X[1], fc.X[0]), sub(fc.X[2], fc.X[0])));
