@@ -1,0 +1,602 @@
+"Membrana sobre membrana con contacto (con la API mlplot): un Q4 caja sobre un Q4 suelo
+#include mlplot.cpd
+'<p>Abajo un Q4 = <b>suelo</b> (base empotrada), arriba un Q4 = <b>caja</b> de acero, 0.4 × 0.1 m cada uno, espesor t = 0.1 m, ν = 0, tensión plana. Carga = la gravedad (y las fuerzas de prueba). Dos modelos lado a lado: <b>pegado</b> (6 nudos: la caja usa los nudos de arriba del suelo) y <b>contacto</b> (8 nudos: la cara se duplica y cada par cumple g ≥ 0, N ≥ 0, N·g = 0, |T| ≤ μN).</p>
+'<h3>1 · Datos</h3>
+'Suelo -'E_s = 3*10^10'Pa,'ρ_s = 2000'kg/m³
+'Caja -'E_c = 2*10^11'Pa,'ρ_c = 5000'kg/m³
+'Poisson -'ν = 0', espesor -'t = 0.1'm, gravedad -'g_0 = 9.81'm/s²
+'Cada Q4 -'b = 0.4'm ×'h = 0.1'm
+'<h4>El objeto: dos membranas (plano x–z), base del suelo empotrada, gravedad en cada una</h4>
+#round 13
+#val
+figure$(objeto; 640; 380)
+axis$(-0.2; 0.62; -0.09; 0.3)
+fill$(0; 0; 0.4; 0; 0.4; 0.1; 0; 0.1; #d9d2c3)
+fill$(0; 0.1; 0.4; 0.1; 0.4; 0.2; 0; 0.2; #9fb4cc)
+rectangle$(0; 0; 0.4; 0.1; #5b4a32)
+rectangle$(0; 0.1; 0.4; 0.2; #1f3b63)
+fixed$(0; 0; 0.4)
+text$(0.13; 0.05; Suelo E = 30 GPa, ρ = 2000; #5b4a32)
+text$(0.13; 0.15; Caja acero E = 200 GPa, ρ = 5000; #1f3b63)
+quiver$(0.2; 0.135; 0; -0.07; #d62728)
+text$(0.21; 0.125; W = 196.2 N; #d62728)
+quiver$(0.2; 0.035; 0; -0.07; #a0522d)
+text$(0.21; 0.02; W_s = 78.48 N; #a0522d)
+marker$(0; 0.1; o; #d62728)
+marker$(0.4; 0.1; o; #d62728)
+text$(0.42; 0.105; cara de contacto; #d62728)
+dim$(0; 0; 0.4; 0; -34; b = 0.4 m)
+dim$(0.4; 0; 0.4; 0.1; -30; h = 0.1 m)
+dim$(0.4; 0.1; 0.4; 0.2; -30; h = 0.1 m)
+triad$(-0.16; -0.06; 30)
+title$(Caja de acero sobre el suelo: espesor t = 0.1 m, ν = 0, tensión plana)
+endfig$
+model3$(objeto3; 640; 380)
+title3$(Las dos membranas como LÁMINAS de espesor t = 0.1 m)
+view3$(-30; 20)
+part3$(Suelo; #d9d2c3; suelo)
+shell4$(0; 0; 0; 0.4; 0; 0; 0.4; 0; 0.1; 0; 0; 0.1; 0.1; 0; 0; 0; 0)
+part3$(Caja; #9fb4cc; caja)
+shell4$(0; 0; 0.1; 0.4; 0; 0.1; 0.4; 0; 0.2; 0; 0; 0.2; 0.1; 0; 0; 0; 0)
+support3$(0; 0.05; 0; fixed; -1)
+support3$(0.4; 0.05; 0; fixed; -1)
+load3$(0.2; 0.05; 0.15; 0; 0; -0.06; 196.2; #d62728; W [N])
+endfig$
+#equ
+#round 4
+'<p></p>
+'<h3>2 · Nudos (contacto: 8, la cara de contacto duplicada) y elementos</h3>
+x_n = [0; 0.4; 0.4; 0; 0; 0.4; 0.4; 0]
+z_n = [0; 0; 0.1; 0.1; 0.1; 0.1; 0.2; 0.2]
+'Suelo = nudos 1, 2, 3, 4 · caja = nudos 5, 6, 7, 8 (antihorario). Pares de contacto: <b>5 sobre 4</b> (atrás, par 1) y <b>6 sobre 3</b> (adelante, par 2).
+c_n = [1; 2; 3; 4|5; 6; 7; 8]
+'Modelo pegado (6 nudos): la caja = nudos 4, 3, 5, 6
+c_p = [1; 2; 3; 4|4; 3; 5; 6]
+x_p = [0; 0.4; 0.4; 0; 0.4; 0]
+z_p = [0; 0; 0.1; 0.1; 0.2; 0.2]
+'<h4>La malla: 8 nudos (contacto) y 6 nudos (pegado); nudos de la cara en 2 colores (suelo verde, caja rojo)</h4>
+#round 13
+#val
+figure$(malla8; 520; 340)
+axis$(-0.12; 0.55; -0.07; 0.27)
+#for k = 1 : 8
+	node$(x_n.k; z_n.k; 0; 0; 0)
+#loop
+body$(Suelo; calcpad; #5b4a32)
+quad$(1; 2; 3; 4)
+body$(Caja; calcpad; #1f3b63)
+quad$(5; 6; 7; 8)
+mesh2d$(0; 1)
+support$(0; 0; fixed; 270)
+support$(0.4; 0; fixed; 270)
+#for k = 1 : 4
+	text$(x_n.k + 0.008; z_n.k - 0.022; 'k'; #1e7d32)
+#loop
+#for k = 5 : 8
+	text$(x_n.k + 0.008; z_n.k + 0.008; 'k'; #c0392b)
+#loop
+marker$(0; 0.1; o; #c0392b)
+marker$(0.4; 0.1; o; #c0392b)
+title$(CONTACTO: 8 nudos, pares 5/4 y 6/3)
+endfig$
+figure$(malla6; 520; 340)
+axis$(-0.12; 0.55; -0.07; 0.27)
+#for k = 1 : 6
+	node$(x_p.k; z_p.k; 0; 0; 0)
+#loop
+body$(Suelo; calcpad; #5b4a32)
+quad$(1; 2; 3; 4)
+body$(Caja; calcpad; #1f3b63)
+quad$(4; 3; 5; 6)
+mesh2d$(1; 1)
+support$(0; 0; fixed; 270)
+support$(0.4; 0; fixed; 270)
+title$(PEGADO: 6 nudos, la caja usa los nudos 3 y 4)
+endfig$
+model3$(malla3; 640; 380)
+title3$(Malla de contacto sobre las láminas: nudos de la cara en rojo)
+view3$(-30; 20)
+#for k = 1 : 8
+	node3$(x_n.k; 0; z_n.k; 0)
+#loop
+part3$(Suelo; #d9d2c3; suelo)
+shellx$(1; 2; 3; 4; t)
+part3$(Caja; #9fb4cc; caja)
+shellx$(5; 6; 7; 8; t)
+cnode3$(3; #1e7d32)
+cnode3$(4; #1e7d32)
+cnode3$(5; #c0392b)
+cnode3$(6; #c0392b)
+support3$(0; 0; 0; fixed; -1)
+support3$(0.4; 0; 0; fixed; -1)
+nums3$(1; 1)
+endfig$
+#equ
+#round 4
+'<p></p>
+'<h3>3 · El elemento: funciones de forma, B y la integral de la rigidez</h3>
+'Coordenadas del elemento: ξ = 2(x − x_c)/b ∈ (−1; 1), η = 2(z − z_c)/h ∈ (−1; 1); J = diag(b/2; h/2), det J = b·h/4
+N_1(ξ; η) = (1 - ξ)*(1 - η)/4', 'N_2(ξ; η) = (1 + ξ)*(1 - η)/4
+N_3(ξ; η) = (1 + ξ)*(1 + η)/4', 'N_4(ξ; η) = (1 - ξ)*(1 + η)/4
+D(E) = E/(1 - ν^2)*[1; ν; 0|ν; 1; 0|0; 0; (1 - ν)/2]
+'Deformaciones ε = B·u: columna j de B (u₁, w₁, u₂, w₂, …)
+B_1(j; η) = 2/b*take(j; -(1 - η)/4; 0; (1 - η)/4; 0; (1 + η)/4; 0; -(1 + η)/4; 0)
+B_2(j; ξ) = 2/h*take(j; 0; -(1 - ξ)/4; 0; -(1 + ξ)/4; 0; (1 + ξ)/4; 0; (1 - ξ)/4)
+B_3(j; ξ; η) = take(j; -(1 - ξ)/(2*h); -(1 - η)/(2*b); -(1 + ξ)/(2*h); (1 - η)/(2*b); (1 + ξ)/(2*h); (1 + η)/(2*b); (1 - ξ)/(2*h); -(1 + η)/(2*b))
+B(j; ξ; η) = [B_1(j; η); B_2(j; ξ); B_3(j; ξ; η)]
+'Rigidez del elemento = la integral sobre el área (doble integral en ξ y η):
+#noc
+K_e,ij = t*b*h/4*$Area{$Area{B_i(ξ; η)^T*D*B_j(ξ; η) @ ξ = -1 : 1} @ η = -1 : 1}
+#equ
+#hide
+Precision = 10^-4
+#show
+'D es proporcional a E: se integra UNA vez con E = 1 (K₁) y K_e = E·K₁ (suelo y caja). Solo la mitad de arriba (K es simétrica):
+BDB(i; j; ξ; η) = transp(B(i; ξ; η))*D(1)*B(j; ξ; η)
+K_1(i; j) = t*b*h/4*$Area{$Area{BDB(i; j; ξ; η) @ ξ = -1 : 1} @ η = -1 : 1}
+#hide
+K_s = matrix(8; 8)
+K_c = matrix(8; 8)
+#for i = 1 : 8
+	#for j = i : 8
+		k_ij = K_1(i; j)
+		K_s.(i; j) = E_s*k_ij
+		K_s.(j; i) = E_s*k_ij
+		K_c.(i; j) = E_c*k_ij
+		K_c.(j; i) = E_c*k_ij
+	#loop
+#loop
+#show
+#round 4
+'Rigidez de la caja (8 × 8) [N/m]:
+K_c
+'Fuerza de la gravedad en cada nudo = la integral de ρ·g·N·t sobre el área:
+#noc
+f_z,i = -ρ*g_0*t*b*h/4*$Area{$Area{N_i(ξ; η) @ ξ = -1 : 1} @ η = -1 : 1}
+#equ
+n_g = t*b*h/4*$Area{$Area{N_1(ξ; η) @ ξ = -1 : 1} @ η = -1 : 1}'m³ (igual en los 4 nudos)
+f_s = -ρ_s*g_0*n_g'N, 'f_c = -ρ_c*g_0*n_g'N
+W = -4*f_c'N (peso de la caja)
+'<h3>4 · Armado elemento por elemento</h3>
+#hide
+K = matrix(16; 16)
+f = vector(16)
+K_p = matrix(12; 12)
+f_p = vector(12)
+#for e = 1 : 2
+	#for a = 1 : 8
+		i_a = 2*c_n.(e; floor((a + 1)/2)) - mod(a; 2)
+		j_a = 2*c_p.(e; floor((a + 1)/2)) - mod(a; 2)
+		f.(i_a) = f.(i_a) + (1 - mod(a; 2))*((e ≡ 1)*f_s + (e ≡ 2)*f_c)
+		f_p.(j_a) = f_p.(j_a) + (1 - mod(a; 2))*((e ≡ 1)*f_s + (e ≡ 2)*f_c)
+		#for c = 1 : 8
+			i_c = 2*c_n.(e; floor((c + 1)/2)) - mod(c; 2)
+			j_c = 2*c_p.(e; floor((c + 1)/2)) - mod(c; 2)
+			k_ac = (e ≡ 1)*K_s.(a; c) + (e ≡ 2)*K_c.(a; c)
+			K.(i_a; i_c) = K.(i_a; i_c) + k_ac
+			K_p.(j_a; j_c) = K_p.(j_a; j_c) + k_ac
+		#loop
+	#loop
+#loop
+#show
+'Gravedad en z de los nudos 1…8 [N]:
+f_z = [f.2; f.4; f.6; f.8; f.10; f.12; f.14; f.16]
+'<h3>5 · Contacto: G y el sistema [K −Gᵀ; −G 0]·[u; λ] = [f; 0]</h3>
+'Huecos (solo los 12 grados libres, nudos 3…8): g₁ = w₅ − w₄, g₂ = w₆ − w₃ (normales), s₁ = u₅ − u₄, s₂ = u₆ − u₃ (tangentes). λ = (N₁; N₂; T₁; T₂) = fuerza del suelo sobre la caja.
+#hide
+G = matrix(4; 12)
+G.(1; 6) = 1
+G.(1; 4) = -1
+G.(2; 8) = 1
+G.(2; 2) = -1
+G.(3; 5) = 1
+G.(3; 3) = -1
+G.(4; 7) = 1
+G.(4; 1) = -1
+K_f = submatrix(K; 5; 16; 5; 16)
+#show
+G
+'<b>Probar y corregir</b> (conjunto activo): cada par está <i>pega</i> (1: g = 0, s = 0), <i>desliza</i> (2: g = 0, T = ±μN) o <i>abierto</i> (0: N = 0, T = 0). Se resuelve, se mira N y T y se corrige el estado; se repite hasta que nada cambia. El sistema tiene siempre 16 incógnitas: una fila de G (hueco = 0) o una fila de λ (fuerza = 0 o T = ±μN).
+'4 pruebas: P hacia arriba en los nudos 7 y 8, F horizontal en G (F/2 en 5 y 8), μ:
+casos = [0; 0; 0.5|200; 0; 0.5|0; 90; 0.5|0; 600; 5]
+#hide
+N_r = matrix(4; 2)
+T_r = matrix(4; 2)
+e_r = matrix(4; 2)
+v_r = vector(4)
+N_1v = matrix(4; 2)
+U_r = matrix(16; 4)
+Np_r = matrix(4; 2)
+Tp_r = matrix(4; 2)
+Up_r = matrix(12; 4)
+m_6 = [1; 2; 3; 4; 4; 3; 5; 6]
+d_c = [7; 8; 5; 6; 9; 10; 11; 12]
+#for c = 1 : 4
+	f_k = f + vector(16)
+	f_k.14 = f_k.14 + casos.(c; 1)
+	f_k.16 = f_k.16 + casos.(c; 1)
+	f_k.9 = f_k.9 + casos.(c; 2)/2
+	f_k.15 = f_k.15 + casos.(c; 2)/2
+	μ = casos.(c; 3)
+	s_1 = 1
+	s_2 = 1
+	sg_1 = 0
+	sg_2 = 0
+	listo = 0
+	#for it = 1 : 10
+		#if listo ≡ 0
+			v_r.c = it
+			#if s_1 + s_2 ≡ 0
+				listo = 1
+			#else
+				A = augment(stack(K_f; matrix(4; 12)); stack(-transp(G); matrix(4; 4)))
+				r = vector(16)
+				#for i = 1 : 12
+					r.i = f_k.(i + 4)
+				#loop
+				#for j = 1 : 12
+					A.(13; j) = -G.(1; j)*(s_1 > 0)
+					A.(14; j) = -G.(2; j)*(s_2 > 0)
+					A.(15; j) = -G.(3; j)*(s_1 ≡ 1)
+					A.(16; j) = -G.(4; j)*(s_2 ≡ 1)
+				#loop
+				A.(13; 13) = (s_1 ≡ 0)
+				A.(14; 14) = (s_2 ≡ 0)
+				A.(15; 15) = (s_1 ≠ 1)
+				A.(16; 16) = (s_2 ≠ 1)
+				A.(15; 13) = -sg_1*μ*(s_1 ≡ 2)
+				A.(16; 14) = -sg_2*μ*(s_2 ≡ 2)
+				x = lsolve(A; r)
+				#if it ≡ 1
+					N_1v.(c; 1) = x.13
+					N_1v.(c; 2) = x.14
+				#end if
+				g_1 = x.6 - x.4
+				g_2 = x.8 - x.2
+				n_1 = s_1
+				n_2 = s_2
+				#if s_1 > 0 ∧ x.13 < -10^-9
+					n_1 = 0
+				#else if s_1 ≡ 1 ∧ abs(x.15) > μ*x.13 + 10^-9
+					n_1 = 2
+					sg_1 = sign(x.15)
+				#else if s_1 ≡ 0 ∧ g_1 < -10^-15
+					n_1 = 1
+				#end if
+				#if s_2 > 0 ∧ x.14 < -10^-9
+					n_2 = 0
+				#else if s_2 ≡ 1 ∧ abs(x.16) > μ*x.14 + 10^-9
+					n_2 = 2
+					sg_2 = sign(x.16)
+				#else if s_2 ≡ 0 ∧ g_2 < -10^-15
+					n_2 = 1
+				#end if
+				#if n_1 ≡ s_1 ∧ n_2 ≡ s_2
+					listo = 1
+					N_r.(c; 1) = x.13
+					N_r.(c; 2) = x.14
+					T_r.(c; 1) = x.15
+					T_r.(c; 2) = x.16
+					#for i = 1 : 12
+						U_r.(i + 4; c) = x.i
+					#loop
+				#end if
+				s_1 = n_1
+				s_2 = n_2
+			#end if
+		#end if
+	#loop
+	e_r.(c; 1) = s_1
+	e_r.(c; 2) = s_2
+	f_6 = vector(12)
+	#for k = 1 : 8
+		f_6.(2*m_6.k - 1) = f_6.(2*m_6.k - 1) + f_k.(2*k - 1)
+		f_6.(2*m_6.k) = f_6.(2*m_6.k) + f_k.(2*k)
+	#loop
+	u_l = lsolve(submatrix(K_p; 5; 12; 5; 12); slice(f_6; 5; 12))
+	u_p = vector(12)
+	#for i = 1 : 8
+		u_p.(i + 4) = u_l.i
+	#loop
+	u_c = vector(8)
+	#for i = 1 : 8
+		u_c.i = u_p.(d_c.i)
+	#loop
+	R_c = K_c*u_c - slice(f_k; 9; 16)
+	#for i = 1 : 12
+		Up_r.(i; c) = u_p.i
+	#loop
+	Np_r.(c; 1) = R_c.2
+	Np_r.(c; 2) = R_c.4
+	Tp_r.(c; 1) = R_c.1
+	Tp_r.(c; 2) = R_c.3
+#loop
+u_1 = col(U_r; 1)
+r_b = K*u_1 - f
+B_c = matrix(3; 8)
+#for j = 1 : 8
+	B_c.(1; j) = B_1(j; 0)
+	B_c.(2; j) = B_2(j; 0)
+	B_c.(3; j) = B_3(j; 0; 0)
+#loop
+σ_z(e; c) = dot([0; 1; 0]; D((e ≡ 1)*E_s + (e ≡ 2)*E_c)*B_c*slice(col(U_r; c); 8*e - 7; 8*e))/1000
+ξ_k = [-1; 1; 1; -1]
+η_k = [-1; -1; 1; 1]
+S_n = matrix(8; 4)
+M_n = matrix(8; 4)
+S_p = matrix(6; 4)
+#for c = 1 : 4
+	#for e = 1 : 2
+		E_k = (e ≡ 1)*E_s + (e ≡ 2)*E_c
+		#for a = 1 : 4
+			B_k = matrix(3; 8)
+			#for j = 1 : 8
+				B_k.(1; j) = B_1(j; η_k.a)
+				B_k.(2; j) = B_2(j; ξ_k.a)
+				B_k.(3; j) = B_3(j; ξ_k.a; η_k.a)
+			#loop
+			u_e = slice(col(U_r; c); 8*e - 7; 8*e)
+			S_n.(c_n.(e; a); c) = dot([0; 1; 0]; D(E_k)*B_k*u_e)/1000
+			u_q = vector(8)
+			#for k = 1 : 4
+				u_q.(2*k - 1) = Up_r.(2*c_p.(e; k) - 1; c)
+				u_q.(2*k) = Up_r.(2*c_p.(e; k); c)
+			#loop
+			S_p.(c_p.(e; a); c) = dot([0; 1; 0]; D(E_k)*B_k*u_q)/1000
+		#loop
+	#loop
+	#for k = 1 : 8
+		M_n.(k; c) = sqrt(U_r.(2*k - 1; c)^2 + U_r.(2*k; c)^2)*10^9
+	#loop
+#loop
+e_1 = 0.02/max(abs(col(U_r; 1)))
+e_3 = 0.02/max(abs(col(U_r; 3)))
+e_4 = 0.02/max(abs(col(U_r; 4)))
+e_p = 0.02/max(abs(col(Up_r; 2)))
+#show
+'<h3>6 · Resultados</h3>
+'<h4>Prueba 1 · solo la gravedad</h4> (estados 1 = pega):
+N_1 = N_r.(1; 1)'N, 'N_2 = N_r.(1; 2)'N · vueltas: 'v_r.1
+p = (N_1 + N_2)/(b*t)/1000'kPa (presión de contacto)
+σ_z,suelo = σ_z(1; 1)'kPa, 'σ_z,caja = σ_z(2; 1)'kPa (centro de cada Q4)
+R_base = r_b.2 + r_b.4'N (= suelo + caja)
+w_7 = u_1.14*10^9'nm
+N_pegado = Np_r.(1; 1)'N (6 nudos: lo mismo; todo comprime)
+#round 13
+#val
+figure$(sz1; 640; 380)
+axis$(-0.12; 0.6; -0.06; 0.27)
+#for k = 1 : 8
+	node$(x_n.k; z_n.k; U_r.(2*k - 1; 1); U_r.(2*k; 1); S_n.(k; 1))
+#loop
+body$(Suelo σz [kPa]; calcpad; #5b4a32)
+quad$(1; 2; 3; 4)
+body$(Caja σz [kPa]; calcpad; #1f3b63)
+quad$(5; 6; 7; 8)
+meshplot$(e_1; 0; 0; σz [kPa]; 1)
+cp$(0; 0.1; 0; -1; N_r.(1; 1))
+cp$(0.4; 0.1; 0; -1; N_r.(1; 2))
+cpress$(45; #d62728; N [N])
+support$(0; 0; fixed; 270)
+support$(0.4; 0; fixed; 270)
+title$(Prueba 1, solo peso: N₁ = N₂ = 98.1 N)
+endfig$
+figure$(mu1; 640; 380)
+axis$(-0.12; 0.6; -0.06; 0.27)
+#for k = 1 : 8
+	node$(x_n.k; z_n.k; U_r.(2*k - 1; 1); U_r.(2*k; 1); M_n.(k; 1))
+#loop
+body$(Suelo |u| [nm]; calcpad; #5b4a32)
+quad$(1; 2; 3; 4)
+body$(Caja |u| [nm]; calcpad; #1f3b63)
+quad$(5; 6; 7; 8)
+meshplot$(e_1; 0; 0; |u| [nm]; 1)
+support$(0; 0; fixed; 270)
+support$(0.4; 0; fixed; 270)
+title$(|u| [nm] sobre la deformada)
+endfig$
+model3$(g1; 640; 400)
+title3$(Prueba 1, solo peso: N₁ = N₂ = 98.1 N · láminas deformadas)
+view3$(-30; 20)
+#for k = 1 : 8
+	node3u$(x_n.k; 0; z_n.k; U_r.(2*k - 1; 1); 0; U_r.(2*k; 1); S_n.(k; 1))
+#loop
+part3$(Suelo; calcpad; σz [kPa])
+shellx$(1; 2; 3; 4; t)
+part3$(Caja; calcpad; σz [kPa])
+shellx$(5; 6; 7; 8; t)
+deform3$(e_1)
+ghost3$(1)
+cnode3$(5; #c0392b)
+cnode3$(6; #c0392b)
+cp3$(0; 0.05; 0.1; 0; 0; -1; N_r.(1; 1))
+cp3$(0.4; 0.05; 0.1; 0; 0; -1; N_r.(1; 2))
+cpress3$(0.08; #d62728; N [N])
+support3$(0; 0; 0; fixed; -1)
+support3$(0.4; 0; 0; fixed; -1)
+nums3$(1; 0)
+endfig$
+#equ
+#round 4
+'<p></p>
+'<h4>Prueba 2 · levantar</h4>P = 200 N hacia arriba en 7 y 8 (2P = 400 N > W)
+N_vuelta1 = [N_1v.(2; 1); N_1v.(2; 2)]'N (tracción → los dos pares se abren)
+estado = [e_r.(2; 1); e_r.(2; 2)]' (0 = abierto: N = 0, sin apoyo, g > 0)
+a_caja = (2*200 - W)/(W/g_0)'m/s² (la caja sube)
+N_pegado = Np_r.(2; 1)'N (pegado: el suelo TIRA de la caja)
+#round 13
+#val
+figure$(lev; 640; 380)
+axis$(-0.12; 0.6; -0.06; 0.27)
+#for k = 1 : 6
+	node$(x_p.k; z_p.k; Up_r.(2*k - 1; 2); Up_r.(2*k; 2); S_p.(k; 2))
+#loop
+body$(Suelo σz [kPa]; calcpad; #5b4a32)
+quad$(1; 2; 3; 4)
+body$(Caja σz [kPa]; calcpad; #1f3b63)
+quad$(4; 3; 5; 6)
+meshplot$(e_p; 0; 0; σz [kPa]; 1)
+cp$(0; 0.1; 0; -1; Np_r.(2; 1))
+cp$(0.4; 0.1; 0; -1; Np_r.(2; 2))
+cpress$(45; #d62728; N pegado [N])
+quiver$(0; 0.2; 0; 0.05; #2c7fb8)
+quiver$(0.4; 0.2; 0; 0.05; #2c7fb8)
+support$(0; 0; fixed; 270)
+support$(0.4; 0; fixed; 270)
+title$(PEGADO (6 nudos), P = 200 N arriba en 7 y 8: N = −101.9 N, el suelo TIRA (tracción))
+endfig$
+figure$(lev8; 640; 380)
+axis$(-0.12; 0.6; -0.06; 0.37)
+fill$(0; 0; 0.4; 0; 0.4; 0.1; 0; 0.1; #d9d2c3)
+fill$(0; 0.17; 0.4; 0.17; 0.4; 0.27; 0; 0.27; #9fb4cc)
+rectangle$(0; 0.17; 0.4; 0.27; #1f3b63)
+rectangle$(0; 0; 0.4; 0.1; #5b4a32)
+fixed$(0; 0; 0.4)
+quiver$(0; 0.27; 0; 0.06; #2c7fb8)
+quiver$(0.4; 0.27; 0; 0.06; #2c7fb8)
+quiver$(0.2; 0.24; 0; -0.05; #d62728)
+text$(0.21; 0.21; W = 196.2 N; #d62728)
+text$(0.03; 0.135; par 1 ABIERTO: N = 0, g > 0; #c0392b)
+text$(0.22; 0.115; par 2 ABIERTO; #c0392b)
+text$(0.03; 0.3; 2P − W = 203.8 N → a = 10.19 m/s² (sube); #2c7fb8)
+title$(CONTACTO (8 nudos): vuelta 1 da N = −101.9 (tracción) → se abren los 2 pares)
+endfig$
+#equ
+#round 4
+'<p></p>
+'<h4>Prueba 3 · empuje F en G</h4>
+'μ = 0.5, F = 90 N:
+N_F90 = [N_r.(3; 1); N_r.(3; 2)]'N, 'T_F90 = [T_r.(3; 1); T_r.(3; 2)]'N
+estado = [e_r.(3; 1); e_r.(3; 2)]' (2 = desliza, 1 = pega) · vueltas: 'v_r.3
+T_pegado = [Tp_r.(3; 1); Tp_r.(3; 2)]'N
+#round 13
+#val
+figure$(sz3; 640; 380)
+axis$(-0.12; 0.6; -0.06; 0.27)
+#for k = 1 : 8
+	node$(x_n.k; z_n.k; U_r.(2*k - 1; 3); U_r.(2*k; 3); S_n.(k; 3))
+#loop
+body$(Suelo σz [kPa]; calcpad; #5b4a32)
+quad$(1; 2; 3; 4)
+body$(Caja σz [kPa]; calcpad; #1f3b63)
+quad$(5; 6; 7; 8)
+meshplot$(e_3; 0; 0; σz [kPa]; 1)
+cp$(0; 0.1; 0; -1; N_r.(3; 1))
+cp$(0.4; 0.1; 0; -1; N_r.(3; 2))
+cpress$(45; #d62728; N [N])
+support$(0; 0; fixed; 270)
+support$(0.4; 0; fixed; 270)
+#if e_r.(3; 1) ≡ 2
+	text$(-0.11; 0.12; par 1 DESLIZA; #c0392b)
+#end if
+#if e_r.(3; 2) ≡ 1
+	text$(0.42; 0.12; par 2 PEGA; #1e7d32)
+#end if
+title$(Prueba 3, μ = 0.5, F = 90 N: par 1 desliza, par 2 pega)
+endfig$
+figure$(mu3; 640; 380)
+axis$(-0.12; 0.6; -0.06; 0.27)
+#for k = 1 : 8
+	node$(x_n.k; z_n.k; U_r.(2*k - 1; 3); U_r.(2*k; 3); M_n.(k; 3))
+#loop
+body$(Suelo |u| [nm]; calcpad; #5b4a32)
+quad$(1; 2; 3; 4)
+body$(Caja |u| [nm]; calcpad; #1f3b63)
+quad$(5; 6; 7; 8)
+meshplot$(e_3; 0; 0; |u| [nm]; 1)
+support$(0; 0; fixed; 270)
+support$(0.4; 0; fixed; 270)
+title$(|u| [nm] sobre la deformada)
+endfig$
+model3$(g3; 640; 400)
+title3$(Prueba 3, μ = 0.5, F = 90 N: par 1 desliza, par 2 pega · láminas deformadas)
+view3$(-30; 20)
+#for k = 1 : 8
+	node3u$(x_n.k; 0; z_n.k; U_r.(2*k - 1; 3); 0; U_r.(2*k; 3); S_n.(k; 3))
+#loop
+part3$(Suelo; calcpad; σz [kPa])
+shellx$(1; 2; 3; 4; t)
+part3$(Caja; calcpad; σz [kPa])
+shellx$(5; 6; 7; 8; t)
+deform3$(e_3)
+ghost3$(1)
+cnode3$(5; #c0392b)
+cnode3$(6; #c0392b)
+cp3$(0; 0.05; 0.1; 0; 0; -1; N_r.(3; 1))
+cp3$(0.4; 0.05; 0.1; 0; 0; -1; N_r.(3; 2))
+cpress3$(0.08; #d62728; N [N])
+support3$(0; 0; 0; fixed; -1)
+support3$(0.4; 0; 0; fixed; -1)
+nums3$(1; 0)
+endfig$
+#equ
+#round 4
+'<p></p>
+'μ = 5, F = 600 N (= Abaqus):
+N_F600 = [N_r.(4; 1); N_r.(4; 2)]'N, 'T_F600 = [T_r.(4; 1); T_r.(4; 2)]'N
+estado = [e_r.(4; 1); e_r.(4; 2)]
+#round 13
+#val
+figure$(sz4; 640; 380)
+axis$(-0.12; 0.6; -0.06; 0.27)
+#for k = 1 : 8
+	node$(x_n.k; z_n.k; U_r.(2*k - 1; 4); U_r.(2*k; 4); S_n.(k; 4))
+#loop
+body$(Suelo σz [kPa]; calcpad; #5b4a32)
+quad$(1; 2; 3; 4)
+body$(Caja σz [kPa]; calcpad; #1f3b63)
+quad$(5; 6; 7; 8)
+meshplot$(e_4; 0; 0; σz [kPa]; 1)
+cp$(0; 0.1; 0; -1; N_r.(4; 1))
+cp$(0.4; 0.1; 0; -1; N_r.(4; 2))
+cpress$(45; #d62728; N [N])
+support$(0; 0; fixed; 270)
+support$(0.4; 0; fixed; 270)
+#if e_r.(4; 1) ≡ 2
+	text$(-0.11; 0.12; par 1 DESLIZA; #c0392b)
+#end if
+#if e_r.(4; 2) ≡ 1
+	text$(0.42; 0.12; par 2 PEGA; #1e7d32)
+#end if
+title$(Prueba 3, μ = 5, F = 600 N: N₁ = 23.1, N₂ = 173.1 N)
+endfig$
+figure$(mu4; 640; 380)
+axis$(-0.12; 0.6; -0.06; 0.27)
+#for k = 1 : 8
+	node$(x_n.k; z_n.k; U_r.(2*k - 1; 4); U_r.(2*k; 4); M_n.(k; 4))
+#loop
+body$(Suelo |u| [nm]; calcpad; #5b4a32)
+quad$(1; 2; 3; 4)
+body$(Caja |u| [nm]; calcpad; #1f3b63)
+quad$(5; 6; 7; 8)
+meshplot$(e_4; 0; 0; |u| [nm]; 1)
+support$(0; 0; fixed; 270)
+support$(0.4; 0; fixed; 270)
+title$(|u| [nm] sobre la deformada)
+endfig$
+model3$(g4; 640; 400)
+title3$(Prueba 3, μ = 5, F = 600 N: N₁ = 23.1, N₂ = 173.1 N · láminas deformadas)
+view3$(-30; 20)
+#for k = 1 : 8
+	node3u$(x_n.k; 0; z_n.k; U_r.(2*k - 1; 4); 0; U_r.(2*k; 4); S_n.(k; 4))
+#loop
+part3$(Suelo; calcpad; σz [kPa])
+shellx$(1; 2; 3; 4; t)
+part3$(Caja; calcpad; σz [kPa])
+shellx$(5; 6; 7; 8; t)
+deform3$(e_4)
+ghost3$(1)
+cnode3$(5; #c0392b)
+cnode3$(6; #c0392b)
+cp3$(0; 0.05; 0.1; 0; 0; -1; N_r.(4; 1))
+cp3$(0.4; 0.05; 0.1; 0; 0; -1; N_r.(4; 2))
+cpress3$(0.08; #d62728; N [N])
+support3$(0; 0; 0; fixed; -1)
+support3$(0.4; 0; 0; fixed; -1)
+nums3$(1; 0)
+endfig$
+#equ
+#round 4
+'<p></p>
+'Umbrales: desliza toda cuando F = μ(N₁ + N₂); vuelca cuando N₁ = 0 (N₁ baja lineal con F):
+F_desliza = 0.5*(N_1 + N_2)'N, 'F_vuelca = 600*N_1/(N_1 - N_r.(4; 1))'N
