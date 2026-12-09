@@ -198,7 +198,7 @@
 #def plotsmooth$(s$) = '<script>(function(o){o.smooth='s$';if(window.CalcpadMap)CalcpadMap.setOptions(o)})(window.CPM_OPTS=window.CPM_OPTS||{})</script>
 #def plotshadows$(s$) = '<script>(function(o){o.shadows='s$';if(window.CalcpadMap)CalcpadMap.setOptions(o)})(window.CPM_OPTS=window.CPM_OPTS||{})</script>
 #def plotmap$(p$; s$; h$; d$) = '<script>(function(o){o.palette='p$';o.smooth='s$';o.shadows='h$';o.light='d$';if(window.CalcpadMap)CalcpadMap.setOptions(o)})(window.CPM_OPTS=window.CPM_OPTS||{})</script>
-"--- Campo POR ELEMENTO (v3.4): valores en los puntos de Gauss 2×2 (orden (−,−),(+,−),(+,+),(−,+)) o 3×3, o nodales del elemento sin promediar. fieldmode$(elem|avg) / fieldmode3$(elem|avg) ---
+"--- Campo POR ELEMENTO (v3.4): valores en los puntos de Gauss 2×2 (orden (−,−),(+,−),(+,+),(−,+)) o 3×3, o nodales del elemento sin promediar. fieldmode y fieldmode3 (elem o avg) ---
 #def quadg$(n1$; n2$; n3$; n4$; g1$; g2$; g3$; g4$) = 'ML.quadg('n1$', 'n2$', 'n3$', 'n4$', 'g1$', 'g2$', 'g3$', 'g4$');
 #def quadg9$(n1$; n2$; n3$; n4$; g1$; g2$; g3$; g4$; g5$; g6$; g7$; g8$; g9$) = 'ML.quadg('n1$', 'n2$', 'n3$', 'n4$', 'g1$', 'g2$', 'g3$', 'g4$', 'g5$', 'g6$', 'g7$', 'g8$', 'g9$');
 #def quade$(n1$; n2$; n3$; n4$; v1$; v2$; v3$; v4$) = 'ML.quade('n1$', 'n2$', 'n3$', 'n4$', 'v1$', 'v2$', 'v3$', 'v4$');
