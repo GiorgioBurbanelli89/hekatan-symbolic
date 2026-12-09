@@ -1,0 +1,24 @@
+"Primera hoja con la API: malla 3 x 3 nudos (4 Q4) y mapa de color con hover
+#include mlplot.cpd
+#hide
+a = 4
+n = 3
+#show
+#val
+figure$(mapa; 520; 360)
+axis$(-0.5; a + 0.5; -0.5; a + 0.5)
+#for j = 0 : n - 1
+	#for i = 0 : n - 1
+		node$(i*a/(n - 1); j*a/(n - 1); 0; 0; sin(i*1.2)*cos(j*1.2) + i*j/4)
+	#loop
+#loop
+body$(valor; abaqus; #333333)
+#for j = 1 : n - 1
+	#for i = 1 : n - 1
+		quad$((j - 1)*n + i; (j - 1)*n + i + 1; j*n + i + 1; j*n + i)
+	#loop
+#loop
+meshplot0$(0; 0; valor)
+meshnum$(1; 1)
+title$(Malla 2 × 2 Q4 y mapa: pasa el cursor)
+endfig$
