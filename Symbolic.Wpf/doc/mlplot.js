@@ -1130,20 +1130,25 @@ window._c=window._c||function(l,d){return window.HK_DARK?d:l};
           else for (i = 0; i < 4; i++) { var vv = N[ek[i] - 1][4]; lo = Math.min(lo, vv); hi = Math.max(hi, vv); } }
         if (!(hi > lo)) hi = lo + 1; }
       b.lo = lo; b.hi = hi;
-      var cpm = CalcpadMap.isName(b.cmap), cpN = {}, cpXY = [], cpV = [], cpP = [], cpT = [];   // calcpad: se pinta por PIXEL al final del cuerpo
+      var cpm = CalcpadMap.isName(b.cmap), cpN = {}, cpXY = [], cpV = [], cpP = [], cpT = [], cpW = [], nN = {}, nXY = [], nV = [], nT = [];   // cpW: por vertice de subrejilla, [nudos locales, u, v] para interpolar la normal NODAL   // calcpad: se pinta por PIXEL al final del cuerpo
       for (k = 0; k < b.els.length; k++) {
         e = b.els[k]; var p = [], t = [], vals = [], p0 = [];
         for (i = 0; i < 4; i++) { var n = N[e[i] - 1], nv4 = e.V4 ? e.V4[i] : n[4]; p0.push(n[0], n[1]); p.push(n[0] + scale * n[2], n[1] + scale * n[3]); vals.push(nv4); t.push((nv4 - lo) / (hi - lo)); }
         if (ghost) { ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(120,120,120,0.55)"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(this.X(p0[0]), this.Y(p0[1])); for (i = 2; i < 8; i += 2) ctx.lineTo(this.X(p0[i]), this.Y(p0[i + 1])); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); }
-        if (cpm && e.ev && s.fmode === "elem") {        // v3.4 POR ELEMENTO: vertices propios del elemento (subrejilla 8×8, valor del elemento en cada punto): se ven los saltos reales
-          var ns = 8, b0 = cpXY.length, iu, iv;
+        var tri3 = e[3] === e[2] || e[3] === e[0];      // triangulo escrito como Q4 colapsado: sigue lineal
+        if (cpm && !tri3) {                              // v3.5: cada Q4 se pinta con su campo BILINEAL u(ξ,η) = Σ N_i v_i (o el del elemento, Gauss) en una subrejilla
+          var evq = (e.ev && s.fmode === "elem") ? e.ev : (function (V) { return function (u, v) { return (1 - u) * (1 - v) * V[0] + u * (1 - v) * V[1] + u * v * V[2] + (1 - u) * v * V[3]; }; })(vals);
+          var epx = 0; for (i = 0; i < 4; i++) { var i2 = (i + 1) % 4; epx = Math.max(epx, Math.hypot(this.X(p[2 * i2]) - this.X(p[2 * i]), this.Y(p[2 * i2 + 1]) - this.Y(p[2 * i + 1])) * s.dpr); }
+          var ns = Math.max(2, Math.min(48, Math.ceil(epx / 3))), b0 = cpXY.length, iu, iv;   // adaptativo: ~3 px de pantalla por subcelda (isolíneas curvas, hipérbolas del Q4)
+          var ln = []; for (i = 0; i < 4; i++) { var idn = e[i]; if (nN[idn] === undefined) { nN[idn] = nXY.length; nXY.push([p[2 * i], p[2 * i + 1]]); nV.push(vals[i]); } ln.push(nN[idn]); }
+          nT.push([ln[0], ln[1], ln[2]], [ln[0], ln[2], ln[3]]);   // malla de NUDOS (relieve como antes: normal promediada en el nudo, sin ruido en los bordes)
           for (iv = 0; iv <= ns; iv++) for (iu = 0; iu <= ns; iu++) { var uu = iu / ns, vv2 = iv / ns, w0 = (1 - uu) * (1 - vv2), w1 = uu * (1 - vv2), w2 = uu * vv2, w3 = (1 - uu) * vv2;
             var px = w0 * p[0] + w1 * p[2] + w2 * p[4] + w3 * p[6], py = w0 * p[1] + w1 * p[3] + w2 * p[5] + w3 * p[7];
-            cpXY.push([px, py]); cpV.push(e.ev(uu, vv2)); cpP.push([this.X(px) * s.dpr, this.Y(py) * s.dpr]); }
+            cpXY.push([px, py]); cpV.push(evq(uu, vv2)); cpP.push([this.X(px) * s.dpr, this.Y(py) * s.dpr]); cpW.push([ln, uu, vv2]); }
           for (iv = 0; iv < ns; iv++) for (iu = 0; iu < ns; iu++) { var q0 = b0 + iv * (ns + 1) + iu; cpT.push([q0, q0 + 1, q0 + ns + 2], [q0, q0 + ns + 2, q0 + ns + 1]); }
         } else if (cpm) {                                     // nudos del cuerpo (indice local), geometria deformada, valores
           var li = [];
-          for (i = 0; i < 4; i++) { var id = e[i]; if (cpN[id] === undefined) { cpN[id] = cpXY.length; cpXY.push([p[2 * i], p[2 * i + 1]]); cpV.push(vals[i]); cpP.push([this.X(p[2 * i]) * s.dpr, this.Y(p[2 * i + 1]) * s.dpr]); } li.push(cpN[id]); }
+          for (i = 0; i < 4; i++) { var id = e[i]; if (cpN[id] === undefined) { cpN[id] = cpXY.length; cpXY.push([p[2 * i], p[2 * i + 1]]); cpV.push(vals[i]); cpP.push([this.X(p[2 * i]) * s.dpr, this.Y(p[2 * i + 1]) * s.dpr]); cpW.push(null); } li.push(cpN[id]); }
           cpT.push([li[0], li[1], li[2]], [li[0], li[2], li[3]]);
         } else this.patchi(p, t[0], t[1], t[2], t[3], b.cmap);
         s.quads.push({ p: p, v: vals, lab: b.label, f: field, el: b.e0 + k + 1, nid: e.slice(0, 4), ev: e.ev, EFo: e.EFo, Vavg: e.Vavg, mode: s.fmode === "elem" ? "elem" : "avg" });
@@ -1153,7 +1158,15 @@ window._c=window._c||function(l,d){return window.HK_DARK?d:l};
         var rv = /_r$/i.test(b.cmap), vv2 = rv ? cpV.map(function (v) { return -v; }) : cpV;
         var img = ctx.getImageData(0, 0, s.cv.width, s.cv.height);
         b.smE = s.fmode === "elem" && b.els.some(function (q) { return q.ev; });   // por elemento: color CONTINUO (Smooth) y sin relieve por pendiente
-        CalcpadMap.rasterTris(img, cpP, vv2, b.smE ? null : CalcpadMap.meshNormals(cpXY, vv2, cpT), cpT, rv ? -hi : lo, rv ? -lo : hi, CalcpadMap.optsFor(b.cmap, b.smE ? { smooth: true } : {}));
+        var nrmS = null;
+        if (!b.smE) {
+          if (cpW.length === cpXY.length && nT.length && cpW.every(function (q) { return q; })) {   // normales en los NUDOS (malla original) e interpoladas bilineal dentro de cada Q4
+            var nn0 = CalcpadMap.meshNormals(nXY, rv ? nV.map(function (v) { return -v; }) : nV, nT), gxs = [], gys = [];
+            cpW.forEach(function (q) { var L4 = q[0], u = q[1], v = q[2], w = [(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v], gx = 0, gy = 0; for (var m = 0; m < 4; m++) { gx += w[m] * nn0.gx[L4[m]]; gy += w[m] * nn0.gy[L4[m]]; } gxs.push(gx); gys.push(gy); });
+            nrmS = { gx: gxs, gy: gys };
+          } else nrmS = CalcpadMap.meshNormals(cpXY, vv2, cpT);
+        }
+        CalcpadMap.rasterTris(img, cpP, vv2, nrmS, cpT, rv ? -hi : lo, rv ? -lo : hi, CalcpadMap.optsFor(b.cmap, b.smE ? { smooth: true } : {}));
         ctx.putImageData(img, 0, 0);
       }
     }
